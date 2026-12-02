@@ -17,8 +17,9 @@
 <body>
 <div id="widget"></div>
 <script>
-  // Cloudflare 시험 키(항상 통과). Turnstile 사이트를 만들면 그 site key로 바꾼다. site key는 공개 값이다.
-  const SITE_KEY = "1x00000000000000000000AA";
+  // Cloudflare Turnstile "Folio 친구 방" 위젯(follio.page)의 site key. 공개 값이다. secret은 Supabase 대시보드에만 둔다.
+  // 로컬에서 시험할 때는 항상 통과하는 시험 키 "1x00000000000000000000AA"로 바꿔 쓴다.
+  const SITE_KEY = "0x4AAAAAAGcJ8aNCOzdkEEZP";
 
   // 앱(WKWebView)의 "captcha" 처리기로 보낸다. 브라우저로 열면 콘솔에만 남는다.
   function send(message) {
