@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>Folio 친구 방 확인</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; }
+  body { display: grid; place-items: center; font: 13px -apple-system, BlinkMacSystemFont, sans-serif; }
+</style>
+<!-- Folio 앱이 친구 방을 처음 만들거나 들어갈 때 이 페이지를 띄워 Cloudflare Turnstile 답을 받는다(MODUGGAGI/folio#82).
+     답은 앱의 WKWebView로만 넘기고, 앱이 Supabase 익명 로그인에 싣는다. -->
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=folioCaptcha&render=explicit" async defer></script>
+</head>
+<body>
+<div id="widget"></div>
+<script>
+  // Cloudflare 시험 키(항상 통과). Turnstile 사이트를 만들면 그 site key로 바꾼다. site key는 공개 값이다.
+  const SITE_KEY = "1x00000000000000000000AA";
+
+  // 앱(WKWebView)의 "captcha" 처리기로 보낸다. 브라우저로 열면 콘솔에만 남는다.
+  function send(message) {
+    const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.captcha;
+    if (handler) handler.postMessage(message);
+    else console.log("captcha", message);
+  }
+
+  function folioCaptcha() {
+    turnstile.render("#widget", {
+      sitekey: SITE_KEY,
+      language: "ko",
+      appearance: "interaction-only",
+      callback: (token) => send({ token }),
+      "expired-callback": () => turnstile.reset("#widget"),
+      "error-callback": (code) => { send({ error: String(code) }); return true; },
+    });
+  }
+</script>
+</body>
+</html>
