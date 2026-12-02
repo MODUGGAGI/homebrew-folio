@@ -7,6 +7,8 @@
 #   DEVELOPER_ID_P12_PASSWORD  password of that .p12
 #   ASC_KEY_P8                 App Store Connect team API key (.p8 text)
 #   ASC_KEY_ID, ASC_ISSUER_ID  that key's id and issuer id
+#   FOLIO_SUPABASE_URL, FOLIO_SUPABASE_ANON_KEY
+#                              the friends' rooms server (folio's supabase/README.md); without both the app has no rooms
 #   (the workflow signs the update for Sparkle separately with SPARKLE_ED_PRIVATE_KEY)
 # SIGN_IDENTITY=- signs ad hoc and skips the keychain and notarization (local dry run).
 set -euo pipefail
@@ -37,6 +39,16 @@ plist="$app/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Delete :FolioTelemetryAppID" "$plist" 2>/dev/null || true
 /usr/libexec/PlistBuddy -c "Delete :FolioTelemetryTestMode" "$plist" 2>/dev/null || true
 /usr/libexec/PlistBuddy -c "Add :FolioTelemetryAppID string $telemetry_app_id" "$plist"
+# The friends' rooms server. The anon (publishable) key is meant to ship in apps (the server's row-level security
+# guards the data); it is a secret here only so no repository holds it. Delete first: a local bundle.sh may add them.
+/usr/libexec/PlistBuddy -c "Delete :FolioSupabaseURL" "$plist" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Delete :FolioSupabaseAnonKey" "$plist" 2>/dev/null || true
+if [[ -n "${FOLIO_SUPABASE_URL:-}" && -n "${FOLIO_SUPABASE_ANON_KEY:-}" ]]; then
+    /usr/libexec/PlistBuddy -c "Add :FolioSupabaseURL string $FOLIO_SUPABASE_URL" \
+        -c "Add :FolioSupabaseAnonKey string $FOLIO_SUPABASE_ANON_KEY" "$plist"
+else
+    echo "warning: FOLIO_SUPABASE_URL or FOLIO_SUPABASE_ANON_KEY is not set; this build has no friends' rooms" >&2
+fi
 
 identity="${SIGN_IDENTITY:-}"
 if [[ -z "$identity" ]]; then
