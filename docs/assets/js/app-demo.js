@@ -986,21 +986,39 @@ const SHOWCASE = {
     tabs.append(b);
   });
   const tabButtons = [...tabs.querySelectorAll('[role="tab"]')];
+  function fillCaption(el, sc) {
+    el.textContent = sc.text;
+    if (!sc.note) return;
+    const note = document.createElement('small');
+    note.className = 'cap-note';
+    note.textContent = sc.note;
+    el.append(note);
+  }
   function setCaption(i) {
     if (typeof selectTab === 'function') selectTab(tabs, i);
     const sc = SHOWCASE.scenes[i];
     caption.classList.add('swap');
     setTimeout(() => {
-      caption.textContent = sc.text;
-      if (sc.note) {
-        const note = document.createElement('small');
-        note.className = 'cap-note';
-        note.textContent = sc.note;
-        caption.append(note);
-      }
+      fillCaption(caption, sc);
       caption.classList.remove('swap');
     }, 160);
   }
+  // The caption keeps the height of the longest scene's text at this width, so the window under it never moves
+  // when a tab with a longer text (or a note) is picked.
+  function fitCaption() {
+    const probe = caption.cloneNode(false);
+    probe.removeAttribute('aria-live');
+    // The caption is only as wide as its text (up to its max-width), so the probe takes the room it could grow to.
+    const box = getComputedStyle(caption.parentElement);
+    const room = caption.parentElement.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight);
+    Object.assign(probe.style, { position: 'absolute', visibility: 'hidden', width: `${room}px`, minHeight: '0' });
+    caption.after(probe);
+    const tallest = Math.max(...SHOWCASE.scenes.map((sc) => { fillCaption(probe, sc); return probe.offsetHeight; }));
+    probe.remove();
+    caption.style.minHeight = `${tallest}px`;
+  }
+  new ResizeObserver(fitCaption).observe(showcase);
+  document.fonts?.ready.then(fitCaption);
 
   tabButtons.forEach((b, i) => b.addEventListener('click', () => playScene(i)));
 
