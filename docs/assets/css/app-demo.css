@@ -94,13 +94,18 @@
 
 /* Main area: toolbar, version column, detail */
 .tb { position: absolute; left: 0; right: 0; top: 0; height: 52px; z-index: 4; pointer-events: none; }
-.tb-lead { position: absolute; top: 0; height: 52px; left: 0; display: flex; align-items: center; transform: translateX(var(--lead, 282px)); transition: transform var(--panel); }
-.tb-toggle { width: 56px; display: grid; place-items: center; color: #6e6e73; }
-.tb-toggle svg { width: 19px; height: 19px; }
+.tb-lead { position: absolute; top: 0; height: 52px; left: 0; display: flex; align-items: center; transform: translateX(var(--lead, 300px)); transition: transform var(--panel); }
+/* The window buttons, and the sidebar button fixed beside them whether the sidebar is open or closed. */
+.lights { position: absolute; left: 20px; top: 20px; z-index: 6; display: flex; gap: 8px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .12); }
+.lights i:nth-child(2) { background: #febc2e; }
+.lights i:nth-child(3) { background: #28c840; }
+.sbtog { position: absolute; left: 84px; top: 12px; z-index: 6; width: 32px; height: 28px; display: grid; place-items: center; color: #6e6e73; transition: opacity var(--content); }
+.app .sbtog svg { width: 18px; height: 18px; }
 .tb-title { display: flex; flex-direction: column; justify-content: center; max-width: 560px; transition: opacity var(--content); }
 .tb-title b { font-size: 13px; font-weight: 700; line-height: 16px; }
 .tb-title span { font-size: 11px; color: var(--ink2); line-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.app[data-kind="none"] .tb-lead { opacity: 0; }
+.app[data-titled="false"] .tb-lead { opacity: 0; }
 .tb-trail { position: absolute; right: 14px; top: 8px; display: flex; gap: 10px; }
 .cap {
   height: 36px; display: flex; align-items: center; gap: 2px; padding: 0 4px; border-radius: 999px;
@@ -175,33 +180,78 @@
 .aname b { display: block; font-size: 17px; font-weight: 600; line-height: 22px; }
 .aname span { display: block; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 17px; }
 .aname > div { min-width: 0; }
-.track { position: relative; display: flex; justify-content: center; align-items: flex-start; margin-top: 14px; }
-.steps-in { position: relative; display: flex; align-items: flex-start; }
-.disc { position: absolute; left: 12px; top: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); transition: transform var(--state); }
-.app [data-status="submitted"] .disc { transform: translateX(128px); }
-.stp { position: relative; width: 56px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
-.stp .ic { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, .06); color: var(--ink2); transition: color var(--state), background var(--state); }
-.stp .ic svg { width: 14px; height: 14px; stroke-width: 2; }
-.stp b { font-size: 10px; font-weight: 600; color: var(--ink2); white-space: nowrap; transition: color var(--state); }
-.stp small { font-size: 10px; color: var(--ink2); opacity: 0; transition: opacity var(--state); }
-.line { width: 72px; height: 2px; margin-top: 15px; border-radius: 1px; background: rgba(0, 0, 0, .1); overflow: hidden; }
-.line i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform var(--state); }
-[data-status="preparing"] .s0 .ic, [data-status="submitted"] .s1 .ic { background: transparent; color: #fff; }
-[data-status="preparing"] .s0 b, [data-status="submitted"] .s1 b { color: var(--ink); }
-[data-status="submitted"] .s0 .ic { color: var(--accent); }
-[data-status="submitted"] .line i { transform: none; }
-[data-status="submitted"] .s1 small { opacity: 1; }
-.acts { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+/* SolidButtonStyle, compact: grey, or the accent colour with white letters. */
 .solid {
-  display: inline-grid; height: 26px; padding: 0 12px; border-radius: 8px; border: 0; align-items: center;
-  font: inherit; font-size: 12px; font-weight: 500; white-space: nowrap; background: rgba(0, 0, 0, .08); color: var(--ink);
+  display: inline-grid; place-items: center; height: 24px; padding: 0 10px; border-radius: 8px; flex: none;
+  font-size: 12px; font-weight: 500; white-space: nowrap; background: rgba(0, 0, 0, .08); color: var(--ink);
   transition: background var(--state), color var(--state);
 }
-.solid[hidden] { display: none; }
-/* Each is at least as wide as 제출 완료로 표시, so the pair are one width. */
-.solid > * { grid-area: 1 / 1; font-weight: inherit; }
-.solid > b { visibility: hidden; }
-[data-status="preparing"] .solid.main { background: var(--accent); color: #fff; }
+.solid.prime { background: var(--accent); color: #fff; }
+
+/* DeadlineControl: the closing day on its own full-width line, yellow within three days, red within one. */
+.dcap { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 6px 12px; border-radius: 10px; background: rgba(0, 0, 0, .045); color: var(--ink2); font-size: 12px; font-weight: 500; }
+.app .dcap svg { width: 13px; height: 13px; }
+.dcap span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dcap em { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dcap.soon { color: #e07800; background: rgba(255, 141, 40, .16); }
+.dcap.urgent { color: #ff3b30; background: rgba(255, 59, 48, .16); }
+
+/* ApplicationTimeline: one grey line from the first mark to the last, a mark per row in an 18pt column. */
+.tl { position: relative; margin-top: 12px; }
+.tl::before { content: ""; position: absolute; left: 16px; top: 21px; bottom: 21px; width: 2px; border-radius: 1px; background: rgba(0, 0, 0, .12); }
+.trow { position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 0 8px; }
+.tmark { width: 18px; height: 42px; flex: none; display: grid; place-items: center; }
+.tbody { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; min-height: 24px; margin: 9px 0; }
+.trow > .solid, .trow > .oc, .trow > .plan-t, .trow > .obtns { margin-top: 9px; }
+.tn { line-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tn.b { font-weight: 600; }
+.tn.dim { color: var(--ink2); }
+.tbody small { margin-top: -4px; font-size: 11px; color: var(--ink2); }
+.dot { display: block; width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px var(--accent); }
+.dot.fill { background: var(--accent); box-shadow: none; }
+.dot.fill.green { background: #34c759; }
+.dot.fill.red { background: #ff3b30; }
+.dot.plan { box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .25); }
+.dot.plus { width: 16px; height: 16px; display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 600; line-height: 1; color: var(--ink2); box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .2); }
+/* "✓ 완료", "✓ 합격", "✕ 불합격": a small bold icon and bold word at the right end. */
+.oc { display: flex; align-items: center; gap: 3px; height: 24px; font-size: 12px; font-weight: 600; }
+.app .oc svg { width: 11px; height: 11px; stroke-width: 2.4; }
+.oc.acc { color: var(--accent); }
+.oc.green { color: #34c759; }
+.oc.red { color: #ff3b30; }
+.plan-t { line-height: 24px; color: var(--ink3); }
+.obtns { display: flex; gap: 6px; }
+.ob { display: flex; align-items: center; gap: 3px; height: 24px; padding: 0 10px; border-radius: 8px; font-size: 11px; font-weight: 600; box-shadow: inset 0 0 0 1px currentColor; }
+.app .ob svg { width: 10px; height: 10px; stroke-width: 2.4; }
+.ob.pass { color: #34c759; }
+.ob.fail { color: #ff3b30; }
+.sched { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--ink2); }
+.app .sched svg { width: 11px; height: 11px; }
+.trow .tbody:has(.chipb) { flex-direction: row; align-items: center; gap: 6px; }
+.chipb { height: 24px; padding: 0 9px; display: grid; place-items: center; border-radius: 8px; font-size: 11px; font-weight: 500; background: rgba(0, 0, 0, .06); white-space: nowrap; }
+
+/* ApplicationRow in the sidebar: the name and its role; the status over the closing day at the right edge. */
+.row.arow { padding-top: 7px; padding-bottom: 7px; }
+.arow .nm { flex: 1; min-width: 0; height: 34px; display: flex; flex-direction: column; justify-content: center; gap: 1px; }
+.arow .nm .t { flex: none; }
+.arow .rl { font-size: 11px; font-weight: 400; color: var(--ink2); line-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arow .st { display: flex; flex-direction: column; align-items: flex-end; font-size: 11px; font-weight: 400; line-height: 15px; font-variant-numeric: tabular-nums; }
+.arow .s1 { color: var(--ink2); }
+.arow .s2 { color: var(--ink3); }
+.arow.soon .t, .arow.soon .s2 { color: #e07800; }
+.arow.soon .s1 { color: rgba(224, 120, 0, .75); }
+.arow.urgent .t, .arow.urgent .s2 { color: #ff3b30; }
+.arow.urgent .s1 { color: rgba(255, 59, 48, .75); }
+.arow.passed .s1 { color: #34c759; }
+.lcopy .arow .rl, .lcopy .arow .s1, .lcopy .arow .s2 { color: var(--accent); }
+/* Urgency keeps its colour under the lens too: it must not vanish while the posting is open. */
+.lcopy .arow.soon .s1, .lcopy .arow.soon .s2 { color: #e07800; }
+.lcopy .arow.urgent .s1, .lcopy .arow.urgent .s2 { color: #ff3b30; }
+
+/* The sidebar's two contents, 문서 보기 and 방 보기, fading through each other. */
+.sb .lib, .sb .rsb { position: absolute; inset: 0; transition: opacity var(--state), visibility 0s linear .28s; }
+.sb .rsb, .app[data-view="rooms"] .sb .lib { opacity: 0; visibility: hidden; }
+.app[data-view="rooms"] .sb .rsb { opacity: 1; visibility: visible; transition: opacity var(--state); }
 .jd svg { width: 15px; height: 15px; }
 .host { font-size: 10px; color: var(--ink2); font-weight: 400; }
 .jd { gap: 6px; padding: 6px 10px; line-height: 17px; font-weight: 400; }
@@ -354,27 +404,37 @@
 }
 .app .cl-add svg { width: 17px; height: 17px; stroke-width: 2.2; }
 
-/* WorkspaceSwitch: 문서 and 캘린더 on a grey capsule at the sidebar's top right, one white plate under the chosen one.
-   With the sidebar closed in the calendar it moves to the window's left; while comparing it goes with the sidebar. */
+/* WorkspaceSwitch: 문서 | 방 | 캘린더, icons alone on a grey capsule at the sidebar's top right, one white plate under
+   the chosen one, whose icon is filled in the accent colour. In the calendar (sidebar closed) it takes the sidebar
+   button's place; while comparing it goes with the sidebar. */
 .wsw {
-  position: absolute; left: 0; top: 12px; z-index: 5; display: flex; padding: 2px; border-radius: 999px; background: rgba(0, 0, 0, .06);
-  transform: translateX(194px); transition: transform var(--panel), opacity var(--panel);
+  position: absolute; left: 0; top: 12px; z-index: 6; display: flex; padding: 2px; border-radius: 999px; background: rgba(0, 0, 0, .06);
+  transform: translateX(162px); transition: transform var(--panel), opacity var(--panel);
 }
-.app[data-view="calendar"] .wsw { transform: translateX(20px); }
-.app[data-comparing="true"] .wsw { transform: translateX(-106px); opacity: 0; }
+.app[data-view="calendar"] .wsw { transform: translateX(84px); }
+.app[data-comparing="true"] .wsw { opacity: 0; }
+.app[data-view="calendar"] .sbtog { opacity: 0; }
 .wsw .plate {
   position: absolute; left: 2px; top: 2px; width: 36px; height: 28px; border-radius: 999px; background: #fff;
   box-shadow: 0 .5px 1.5px rgba(0, 0, 0, .12); transition: transform var(--selection);
 }
-.app[data-view="calendar"] .wsw .plate { transform: translateX(36px); }
+.app[data-view="rooms"] .wsw .plate { transform: translateX(36px); }
+.app[data-view="calendar"] .wsw .plate { transform: translateX(72px); }
 .wsw .seg { position: relative; width: 36px; height: 28px; display: grid; place-items: center; color: var(--ink2); transition: color var(--hover); }
-.app .wsw svg { width: 15px; height: 15px; }
-.app[data-view="docs"] .seg[data-at="sw:docs"], .app[data-view="calendar"] .seg[data-at="sw:calendar"] { color: var(--ink); }
+.wsw .seg > span { grid-area: 1 / 1; display: grid; place-items: center; transition: opacity var(--selection); }
+.wsw .seg .f { opacity: 0; }
+.app .wsw svg { width: 16px; height: 16px; }
+.app[data-view="docs"] .seg[data-at="sw:docs"], .app[data-view="rooms"] .seg[data-at="sw:rooms"], .app[data-view="calendar"] .seg[data-at="sw:calendar"] { color: var(--accent); }
+.app[data-view="docs"] .seg[data-at="sw:docs"] .f, .app[data-view="rooms"] .seg[data-at="sw:rooms"] .f, .app[data-view="calendar"] .seg[data-at="sw:calendar"] .f { opacity: 1; }
+.app[data-view="docs"] .seg[data-at="sw:docs"] .o, .app[data-view="rooms"] .seg[data-at="sw:rooms"] .o, .app[data-view="calendar"] .seg[data-at="sw:calendar"] .o { opacity: 0; }
+/* A room has postings not yet brought in: a dot at the icon's top right while another view is up. */
+.wsw .news { position: absolute; left: 24px; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: 0; transition: opacity var(--content); }
+.wsw .news.on { opacity: 1; }
 
 /* The library steps aside for the calendar: the sidebar slides out, the toolbar's own parts fade. */
 .app[data-view="calendar"] .sb { transform: translateX(-300px); opacity: 0; }
 .tb-lead, .tb-trail { transition: transform var(--panel), opacity var(--content); }
-.app[data-view="calendar"] .tb-lead, .app[data-view="calendar"] .tb-trail { opacity: 0; }
+.app[data-view="calendar"] .tb-lead, .app[data-view="calendar"] .tb-trail, .app[data-view="rooms"] .tb-trail { opacity: 0; }
 
 /* CalendarScreen: comes in a little small and low and settles (calendarScreen transition). */
 .cal {
@@ -447,9 +507,87 @@
 .cp-in .sec { padding-top: 10px; }
 .cp-back { display: flex; align-items: center; gap: 2px; padding: 12px 10px 2px 4px; font-size: 14px; font-weight: 600; color: var(--ink2); }
 .app .cp-back svg { width: 14px; height: 14px; stroke-width: 2; }
-.adl { display: flex; align-items: center; gap: 6px; margin-top: 12px; padding: 8px 10px; border-radius: 8px; background: rgba(0, 0, 0, .04); font-size: 12px; font-weight: 500; }
-.app .adl svg { width: 13px; height: 13px; color: var(--ink2); }
-.adl em { margin-left: auto; font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
-.adl.soon { color: #e07800; background: rgba(255, 141, 40, .1); }
-.adl.urgent { color: #ff3b30; background: rgba(255, 59, 48, .08); }
-.adl.soon svg, .adl.urgent svg { color: currentColor; }
+
+/* 방 보기 (Rooms.swift). The sidebar: "방", 방 만들기, 방 들어가기, then the rooms with a red count of postings not opened. */
+.rsb .rhead { margin-top: 52px; padding: 14px 12px 0; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+.sb .rsb .lensbox { margin-top: 0; padding-top: 6px; }
+.rname { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.rname .t { flex: 0 1 auto; }
+.badge { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; display: grid; place-items: center; flex: none; background: #ff3b30; color: #fff; font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.badge:empty { display: none; }
+.lcopy .badge { visibility: hidden; }
+
+/* RoomsScreen: where the middle column and the document stand in 문서 보기. */
+.rooms {
+  position: absolute; top: 0; bottom: 0; left: 282px; right: 0; z-index: 2; display: flex; background: #fff;
+  opacity: 0; visibility: hidden; transition: opacity var(--state), visibility 0s linear .28s;
+}
+.app[data-view="rooms"] .rooms { opacity: 1; visibility: visible; transition: opacity var(--state); }
+.rfeed { width: 300px; flex: none; padding-top: 52px; border-right: 1px solid var(--hair); overflow: hidden; }
+.rf-top { padding: 16px 16px 0; }
+.rf-head { display: flex; align-items: center; gap: 12px; padding: 0 8px; }
+.rf-ic { width: 40px; height: 40px; flex: none; border-radius: 9px; display: grid; place-items: center; background: rgba(0, 0, 0, .06); color: var(--ink2); }
+.app .rf-ic svg { width: 20px; height: 20px; }
+.rf-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.rf-name b { font-size: 17px; font-weight: 600; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rf-mem { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink2); }
+.app .rf-mem > svg { width: 9px; height: 9px; stroke-width: 2.4; color: var(--ink3); }
+.rf-leave { width: 30px; height: 30px; display: grid; place-items: center; color: var(--ink2); }
+.invite { display: flex; align-items: center; gap: 8px; margin: 12px 8px 0; padding: 8px 12px; border-radius: 8px; background: rgba(0, 0, 0, .05); font-size: 12px; }
+.invite .il { color: var(--ink2); }
+.invite b { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-weight: 600; letter-spacing: 0; }
+.invite .sp { flex: 1; }
+.invite .gap { width: 2px; }
+.app .invite svg { width: 14px; height: 14px; color: var(--ink2); }
+.rf-sec { position: relative; margin-top: 16px; padding-top: 8px; }
+.rf-ref { position: absolute; right: 4px; top: 2px; width: 24px; height: 24px; display: grid; place-items: center; color: var(--ink2); }
+.app .rf-ref svg { width: 12px; height: 12px; stroke-width: 2; }
+.rfeed .lensbox { padding: 2px 16px 8px; }
+.rfeed .rows { gap: 2px; }
+.rfeed .glass { background: rgba(0, 0, 0, .035); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .05), 0 1px 3px rgba(0, 0, 0, .08), inset 0 1px 0 rgba(255, 255, 255, .8); }
+/* A friend's posting: company, role and who put it in; at the right the short closing day over 가져오기. */
+.rrow { position: relative; display: flex; align-items: flex-start; gap: 8px; padding: 0 10px; border-radius: 10px; }
+.rlt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 8px 0; }
+.rc { position: relative; align-self: flex-start; font-weight: 500; line-height: 17px; }
+.udot { position: absolute; right: -9px; top: -1px; width: 7px; height: 7px; border-radius: 50%; background: #ff3b30; }
+.rr { font-size: 11px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rlt .mdots { margin-top: 2px; }
+.rt { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; padding: 8px 0; }
+.rd { font-size: 11px; color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rrow .solid.take { height: 20px; padding: 0 8px; font-size: 11px; }
+.lcopy .rr, .lcopy .rd { color: var(--accent); }
+.lcopy .udot, .rrow.seen .udot { visibility: hidden; }
+.lcopy .take { color: var(--ink); }
+/* 가져오기: the row turns green from the left with the news in its middle, then is wiped off from the left and leaves. */
+.brought {
+  position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px;
+  background: linear-gradient(rgba(52, 199, 89, .16), rgba(52, 199, 89, .16)), #fff; color: #34c759; font-size: 15px; font-weight: 600;
+  clip-path: inset(0 100% 0 0); visibility: hidden;
+}
+.app .brought svg { width: 17px; height: 17px; }
+.rrow.taking .brought { visibility: visible; clip-path: inset(0 0 0 0); transition: clip-path .45s ease-in-out; }
+.rrow.taking > .rlt, .rrow.taking > .rt { opacity: 0; transition: opacity var(--content); }
+.rrow.gone .brought { clip-path: inset(0 0 0 100%); transition: clip-path .45s ease-in-out; }
+.rrow.flat { display: none; }
+.lcopy .brought { display: none; }
+/* MemberDots: first letters in small overlapping circles, the person's colour on a faint fill of it. */
+.mdots { display: inline-flex; }
+.mdots i {
+  width: var(--d); height: var(--d); margin-left: calc(var(--d) * -.28); border-radius: 50%; display: grid; place-items: center; flex: none;
+  font-style: normal; font-size: calc(var(--d) * .55); font-weight: 600; line-height: 1; color: var(--c);
+  background: color-mix(in srgb, var(--c) 18%, #fff); box-shadow: 0 0 0 1.5px #fff;
+}
+.mdots i:first-child { margin-left: 0; }
+.mdots i.more { --c: #86868b; font-size: calc(var(--d) * .42); }
+/* RoomPostingDetail without a saved page: where it is from, who put it there and its text, 640pt wide. */
+.rdet { flex: 1; min-width: 0; padding-top: 52px; overflow: hidden; }
+.rd-wrap { animation: appCapIn var(--content) both; }
+.rd-in { max-width: 640px; margin: 0 auto; padding: 40px; }
+.rd-host { margin: 0; font-size: 12px; color: var(--ink2); }
+.rd-in h3 { margin: 4px 0 0; font-size: 22px; font-weight: 600; line-height: 28px; letter-spacing: -.02em; }
+.rd-dl { margin: 6px 0 0; font-size: 12px; font-weight: 500; color: var(--ink2); }
+.rd-by { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; font-size: 12px; }
+.rd-by b { font-weight: 500; }
+.rd-in hr { margin: 20px 0; border: 0; border-top: 1px solid var(--hair); }
+.rd-text p { margin: 0; font-size: 13px; line-height: 23px; }
+.rd-foot { margin: 28px 0 0; font-size: 10px; color: var(--ink3); }

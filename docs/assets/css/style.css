@@ -165,7 +165,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .88em;
 .showcase .app-frame { width: min(1180px, 100%); }
 .scene-tabs { overflow-x: auto; scrollbar-width: none; flex: none; }
 .scene-tabs::-webkit-scrollbar { display: none; }
-.caption { min-height: 3.4em; max-width: 40em; margin: 0; text-align: center; color: var(--muted); transition: opacity var(--content); }
+/* pre-line: a scene's text can put its second sentence on a line of its own ("\n" in SHOWCASE). */
+.caption { min-height: 3.4em; max-width: 40em; margin: 0; text-align: center; color: var(--muted); white-space: pre-line; transition: opacity var(--content); }
 .caption strong { color: var(--pale); font-weight: 600; }
 .caption.swap { opacity: 0; }
 
