@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>AI 에이전트에게 보낼 문장</title>
+<!-- 브라우저가 /favicon.ico를 따로 받지 않게 빈 아이콘을 준다. 이 페이지는 아무 요청도 보내지 않는다. -->
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1d1d1f; --muted: #555559; --line: #c7c7cc;
+    --field: #ffffff; --accent: #0058c7; --accent-fg: #ffffff; --error: #b3261e; --ok: #1b6b2f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1e; --fg: #f2f2f7; --muted: #b8b8bf; --line: #545458;
+      --field: #2c2c2e; --accent: #4c9dff; --accent-fg: #0b0b0d; --error: #ff8a80; --ok: #7ddc8f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  main { max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.5rem; margin: 0 0 8px; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  .error { color: var(--error); font-weight: 600; }
+  #sentence {
+    margin: 0 0 16px; padding: 12px; background: var(--field);
+    border: 1px solid var(--line); border-radius: 8px;
+    overflow-wrap: anywhere; user-select: text; -webkit-user-select: text;
+  }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+  button {
+    flex: 1 1 120px; min-height: 48px; min-width: 120px; padding: 10px 24px;
+    font: inherit; font-weight: 600; border-radius: 8px; cursor: pointer;
+  }
+  #copy { color: var(--accent-fg); background: var(--accent); border: 0; }
+  #share { color: var(--accent); background: transparent; border: 2px solid var(--accent); }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  #message { min-height: 1.5em; font-weight: 600; }
+  #message.error { color: var(--error); }
+  #message.ok { color: var(--ok); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>AI 에이전트에게 보낼 문장</h1>
+  <p id="bad-key" class="error" hidden>링크가 올바르지 않습니다. Folio 앱에서 QR 코드를 다시 찍어 주세요.</p>
+  <div id="handoff" hidden>
+    <p class="muted">아래 문장을 AI 에이전트에게 보내세요.</p>
+    <p id="sentence"></p>
+    <div class="actions">
+      <button type="button" id="copy">복사</button>
+      <button type="button" id="share" hidden>공유</button>
+    </div>
+    <p id="message" aria-live="polite"></p>
+    <p class="muted">에이전트(피클 등)와의 대화창에 붙여 넣고 보내세요.</p>
+  </div>
+</main>
+<script>
+  const KEY_PATTERN = /^[0-9a-f]{32}$/;
+  // Folio 앱의 "문장과 링크 복사" 버튼(mac/Sources/Folio/AgentInboxSheets.swift)과 한 글자도 다르지 않아야 한다.
+  const sentenceFor = (key) => `조건에 맞는 채용 공고를 찾아서 이 페이지에 하나씩 넣어 줘: https://follio.page/agent/#${key}`;
+
+  const badKey = document.getElementById("bad-key");
+  const handoff = document.getElementById("handoff");
+  const sentence = document.getElementById("sentence");
+  const copyButton = document.getElementById("copy");
+  const shareButton = document.getElementById("share");
+  const message = document.getElementById("message");
+
+  function say(text, kind) {
+    message.textContent = text;
+    message.className = kind;
+  }
+
+  // 키는 주소의 # 뒤에만 있어 서버로 가지 않는다. 기록하거나 저장하지 않는다.
+  function render() {
+    const key = location.hash.slice(1);
+    const valid = KEY_PATTERN.test(key);
+    badKey.hidden = valid;
+    handoff.hidden = !valid;
+    sentence.textContent = valid ? sentenceFor(key) : "";
+    shareButton.hidden = !(valid && typeof navigator.share === "function");
+    say("", "");
+  }
+
+  copyButton.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(sentence.textContent);
+      say("복사했습니다", "ok");
+    } catch {
+      window.getSelection().selectAllChildren(sentence);
+      say("자동으로 복사하지 못했습니다. 선택된 문장을 직접 복사해 주세요.", "error");
+    }
+  });
+
+  shareButton.addEventListener("click", async () => {
+    try {
+      await navigator.share({ text: sentence.textContent });
+      say("", "");
+    } catch (error) {
+      if (error && error.name === "AbortError") return; // 공유 창을 닫았다
+      say("공유하지 못했습니다. 복사 버튼을 써 주세요.", "error");
+    }
+  });
+
+  window.addEventListener("hashchange", render);
+  render();
+</script>
+</body>
+</html>
