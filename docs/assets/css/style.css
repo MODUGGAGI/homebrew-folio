@@ -486,7 +486,9 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .88em;
 .lineage text.cap-l { text-anchor: end; }
 
 /* The scene caption sits right under the tabs, one short line. */
-.showcase .caption { min-height: 1.6em; margin: -8px 0 4px; font-size: 16px; }
+/* In the text colour and a little heavier, so it reads before the window; the ※ note under it stays faint. */
+.showcase .caption { min-height: 1.6em; margin: -8px 0 4px; font-size: 16px; color: var(--pale); font-weight: 500; }
+.showcase .caption .cap-note { font-weight: 400; }
 /* A short footnote line under a scene caption (e.g. HTML-only diff); the space is kept so the window does not jump. */
 .showcase .caption { min-height: 3.1em; }
 .cap-note { display: block; margin-top: 4px; font-size: 13px; color: rgba(14, 21, 51, .62); }
