@@ -34,7 +34,7 @@
   #sentence {
     margin: 0 0 16px; padding: 12px; background: var(--field);
     border: 1px solid var(--line); border-radius: 8px;
-    overflow-wrap: anywhere; user-select: text; -webkit-user-select: text;
+    white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text;
   }
   .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
   button {
@@ -67,8 +67,15 @@
 </main>
 <script>
   const KEY_PATTERN = /^[0-9a-f]{32}$/;
-  // Folio 앱의 "문장과 링크 복사" 버튼(mac/Sources/Folio/AgentInboxSheets.swift)과 한 글자도 다르지 않아야 한다.
-  const sentenceFor = (key) => `조건에 맞는 채용 공고를 찾아서 이 페이지에 하나씩 넣어 줘: https://follio.page/agent/#${key}`;
+  // Folio 앱의 "메시지 복사" 버튼이 복사하는 메시지(mac/Sources/Folio/AgentInboxSheets.swift의
+  // AgentLinkRows.message)와 한 글자도 다르지 않아야 한다. 줄은 "\n"으로 잇는다.
+  const sentenceFor = (key) => [
+    "앞으로 나에게 추천할 채용 공고는 이 페이지에 하나씩 넣어 줘.",
+    `https://follio.page/agent/#${key}`,
+    "공고 주소는 모음 글 말고 공고 하나의 상세 페이지로 넣어 줘.",
+    "내가 어떤 공고를 원하는지 아직 모르면 처음에 한 번만 물어봐 줘.",
+    "이 주소는 나만 쓰는 거니까 다른 곳에 적거나 공유하지 말아 줘.",
+  ].join("\n");
 
   const badKey = document.getElementById("bad-key");
   const handoff = document.getElementById("handoff");
