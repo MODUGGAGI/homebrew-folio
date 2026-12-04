@@ -165,13 +165,14 @@
     entries.append(item);
   }
 
-  // "주소 | 회사 | 직무" 한 줄을 읽는다. 주소에 |가 들어 있을 수 있어 뒤의 두 칸부터 떼어 낸다.
+  // "주소 | 회사 | 직무" 한 줄을 읽는다. 앞의 두 |에서만 나눈다. 직무에 |가 들어 있어도 직무로 남는다.
   function parseLine(line) {
     const parts = line.split("|");
     if (parts.length < 3) return { error: "주소 | 회사 | 직무 세 칸으로 적어 주세요." };
-    const role = parts.pop().trim();
-    const company = parts.pop().trim();
-    const url = parts.join("|").trim();
+    const url = parts[0].trim();
+    const company = parts[1].trim();
+    const role = parts.slice(2).join("|").trim();
+    if (/\s/.test(url)) return { error: "공고 주소에는 빈칸을 넣을 수 없습니다." };
     const error = findError(url, company, role);
     return error ? { error } : { url, company, role };
   }
