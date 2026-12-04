@@ -33,7 +33,7 @@
   .muted { color: var(--muted); }
   .field { margin: 0 0 16px; }
   label { display: block; font-weight: 600; margin-bottom: 4px; }
-  input, textarea {
+  textarea {
     display: block; width: 100%; min-height: 48px; padding: 10px 12px;
     font: inherit; color: var(--fg); background: var(--field);
     border: 1px solid var(--line); border-radius: 8px;
@@ -45,7 +45,7 @@
   }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
   textarea { resize: vertical; }
-  input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  textarea:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   #key-status.error { color: var(--error); font-weight: 600; }
   .result { min-height: 1.5em; font-weight: 600; }
   .result.error { color: var(--error); }
@@ -60,31 +60,13 @@
   <p class="muted">AI 에이전트가 찾은 채용 공고를 Folio 앱의 추천함으로 보냅니다.</p>
   <p id="key-status"></p>
 
-  <form id="entry" novalidate>
-    <div class="field">
-      <label for="url">공고 주소</label>
-      <input type="url" id="url" name="url" autocomplete="off">
-    </div>
-    <div class="field">
-      <label for="company">회사</label>
-      <input type="text" id="company" name="company" autocomplete="off">
-    </div>
-    <div class="field">
-      <label for="role">직무</label>
-      <input type="text" id="role" name="role" autocomplete="off">
-    </div>
-    <button type="submit" id="submit">넣기</button>
-  </form>
-  <p id="message" class="result" aria-live="polite"></p>
-
-  <h2>여러 개 한 번에 넣기</h2>
-  <p class="muted" id="batch-help">공고가 여러 개면 이 칸에 한 번에 붙여 넣습니다. 한 줄에 공고 하나씩 <code>주소 | 회사 | 직무</code> 순서로 적습니다. 한 번에 30줄까지 넣습니다.</p>
+  <p id="batch-help">한 줄에 공고 하나씩 <code>주소 | 회사 | 직무</code> 순서로 적습니다. 공고가 하나면 한 줄만 적습니다. 여러 개면 줄을 나눠 한 번에 넣습니다. 한 번에 30줄까지 넣습니다.</p>
   <form id="batch" novalidate>
     <div class="field">
       <label for="lines">공고 목록</label>
       <textarea id="lines" name="lines" rows="6" autocomplete="off" aria-describedby="batch-help" placeholder="https://example.com/jobs/1 | 회사 이름 | 직무"></textarea>
     </div>
-    <button type="submit" id="batch-submit">모두 넣기</button>
+    <button type="submit" id="batch-submit">넣기</button>
   </form>
   <p id="batch-message" class="result" aria-live="polite"></p>
   <ul id="batch-errors"></ul>
@@ -110,11 +92,7 @@
   };
   const STATUS_RESULT = { 200: "received", 401: "bad_key", 429: "over_limit", 400: "bad_input" };
 
-  const form = document.getElementById("entry");
-  const fields = { url: form.elements.url, company: form.elements.company, role: form.elements.role };
-  const submit = document.getElementById("submit");
   const status = document.getElementById("key-status");
-  const message = document.getElementById("message");
   const entries = document.getElementById("entries");
   const batch = document.getElementById("batch");
   const lines = batch.elements.lines;
@@ -131,28 +109,27 @@
     const valid = hasValidKey();
     status.textContent = valid ? "연결 링크 확인됨" : "연결 링크가 올바르지 않습니다. Folio 앱에서 받은 링크 전체를 그대로 열어 주세요.";
     status.className = valid ? "" : "error";
-    submit.disabled = sending || !valid;
     batchSubmit.disabled = sending || !valid;
   }
 
-  function say(text, kind, target = message) {
-    target.textContent = text;
-    target.className = `result ${kind}`;
+  function say(text, kind) {
+    batchMessage.textContent = text;
+    batchMessage.className = `result ${kind}`;
   }
 
-  // 틀린 첫 칸의 이름과 규칙을 돌려준다. 모두 맞으면 null.
+  // 처음 걸린 규칙을 글로 돌려준다. 모두 맞으면 null.
   function findError(url, company, role) {
-    if (url === "") return ["url", "공고 주소를 입력해 주세요."];
-    if (url.length > MAX_URL) return ["url", `공고 주소는 ${MAX_URL}자 이하여야 합니다.`];
+    if (url === "") return "공고 주소를 입력해 주세요.";
+    if (url.length > MAX_URL) return `공고 주소는 ${MAX_URL}자 이하여야 합니다.`;
     let parsed;
     try { parsed = new URL(url); } catch { parsed = null; }
     if (!parsed || (parsed.protocol !== "http:" && parsed.protocol !== "https:")) {
-      return ["url", "공고 주소는 http:// 또는 https://로 시작하는 올바른 주소여야 합니다."];
+      return "공고 주소는 http:// 또는 https://로 시작하는 올바른 주소여야 합니다.";
     }
-    for (const [name, label, value] of [["company", "회사", company], ["role", "직무", role]]) {
+    for (const [label, value] of [["회사", company], ["직무", role]]) {
       const length = [...value].length;
-      if (length < 1 || length > MAX_TEXT) return [name, `${label}는 1자 이상 ${MAX_TEXT}자 이하로 입력해 주세요.`];
-      if (/[\r\n]/.test(value)) return [name, `${label}에는 줄바꿈을 넣을 수 없습니다.`];
+      if (length < 1 || length > MAX_TEXT) return `${label}는 1자 이상 ${MAX_TEXT}자 이하로 입력해 주세요.`;
+      if (/[\r\n]/.test(value)) return `${label}에는 줄바꿈을 넣을 수 없습니다.`;
     }
     return null;
   }
@@ -188,42 +165,6 @@
     entries.append(item);
   }
 
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (sending) return;
-    if (!hasValidKey()) { showKeyStatus(); return; }
-    const key = currentKey();
-    const url = fields.url.value.trim();
-    const company = fields.company.value.trim();
-    const role = fields.role.value.trim();
-    const error = findError(url, company, role);
-    for (const input of Object.values(fields)) input.removeAttribute("aria-invalid");
-    if (error) {
-      const [name, text] = error;
-      fields[name].setAttribute("aria-invalid", "true");
-      say(text, "error");
-      fields[name].focus();
-      return;
-    }
-
-    sending = true;
-    showKeyStatus();
-    say("보내는 중", "");
-    const result = await send({ key, url, company, role });
-    sending = false;
-    showKeyStatus();
-
-    if (result === "received") {
-      say(RESULT_TEXT.received, "ok");
-      addRow(company, role, url);
-      form.reset();
-      fields.url.focus();
-      return;
-    }
-    // 실패하면 적은 값은 그대로 둔다.
-    say(RESULT_TEXT[result], "error");
-  });
-
   // "주소 | 회사 | 직무" 한 줄을 읽는다. 주소에 |가 들어 있을 수 있어 뒤의 두 칸부터 떼어 낸다.
   function parseLine(line) {
     const parts = line.split("|");
@@ -232,7 +173,7 @@
     const company = parts.pop().trim();
     const url = parts.join("|").trim();
     const error = findError(url, company, role);
-    return error ? { error: error[1] } : { url, company, role };
+    return error ? { error } : { url, company, role };
   }
 
   // 한 줄씩 차례로 보낸다. 넣지 못한 줄은 칸에 남기고 이유를 줄 번호와 함께 적는다.
@@ -243,8 +184,8 @@
     const key = currentKey();
     const rows = lines.value.split("\n").map((line) => line.trim()).filter((line) => line !== "");
     batchErrors.replaceChildren();
-    if (rows.length === 0) { say("공고를 한 줄 이상 적어 주세요.", "error", batchMessage); lines.focus(); return; }
-    if (rows.length > MAX_LINES) { say(`한 번에 ${MAX_LINES}줄까지 넣을 수 있습니다.`, "error", batchMessage); lines.focus(); return; }
+    if (rows.length === 0) { say("공고를 한 줄 이상 적어 주세요.", "error"); lines.focus(); return; }
+    if (rows.length > MAX_LINES) { say(`한 번에 ${MAX_LINES}줄까지 넣을 수 있습니다.`, "error"); lines.focus(); return; }
 
     sending = true;
     showKeyStatus();
@@ -253,7 +194,7 @@
     let stopped = null;
     for (const [index, row] of rows.entries()) {
       if (stopped) { kept.push(row); continue; }
-      say(`보내는 중 (${index + 1}/${rows.length})`, "", batchMessage);
+      say(`보내는 중 (${index + 1}/${rows.length})`, "");
       const entry = parseLine(row);
       const result = entry.error ? null : await send({ key, ...entry });
       if (result === "received") {
@@ -272,8 +213,8 @@
     showKeyStatus();
     lines.value = kept.join("\n");
 
-    if (kept.length === 0) { say(`${added}개를 모두 넣었습니다. Folio 앱의 추천함에 들어갑니다.`, "ok", batchMessage); return; }
-    say(`${added}개 넣었습니다. ${kept.length}개는 넣지 못해 칸에 남겼습니다.`, "error", batchMessage);
+    if (kept.length === 0) { say(`${added}개를 넣었습니다. Folio 앱의 추천함에 들어갑니다.`, "ok"); return; }
+    say(`${added}개 넣었습니다. ${kept.length}개는 넣지 못해 칸에 남겼습니다.`, "error");
   });
 
   window.addEventListener("hashchange", showKeyStatus);
