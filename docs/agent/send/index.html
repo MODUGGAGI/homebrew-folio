@@ -7,44 +7,61 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<title>AI 에이전트에게 보낼 문장</title>
+<title>AI 에이전트에게 보낼 메시지</title>
 <!-- 브라우저가 /favicon.ico를 따로 받지 않게 빈 아이콘을 준다. 이 페이지는 아무 요청도 보내지 않는다. -->
 <link rel="icon" href="data:,">
 <style>
+  /* Folio 앱의 발급 화면(채팅 창 카드, 내 말풍선, 입력창 모양 줄)과 같은 모양이다. */
   :root {
-    --bg: #ffffff; --fg: #1d1d1f; --muted: #555559; --line: #c7c7cc;
-    --field: #ffffff; --accent: #0058c7; --accent-fg: #ffffff; --error: #b3261e; --ok: #1b6b2f;
+    --bg: #f5f5f7; --card: #ffffff; --fg: #1d1d1f; --muted: #6e6e73; --line: #d9d9de;
+    --accent: #0058c7; --accent-fg: #ffffff; --bubble: #e6eefb; --error: #b3261e; --ok: #1b6b2f;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #1c1c1e; --fg: #f2f2f7; --muted: #b8b8bf; --line: #545458;
-      --field: #2c2c2e; --accent: #4c9dff; --accent-fg: #0b0b0d; --error: #ff8a80; --ok: #7ddc8f;
+      --bg: #1c1c1e; --card: #2c2c2e; --fg: #f2f2f7; --muted: #aeaeb5; --line: #48484c;
+      --accent: #4c9dff; --accent-fg: #0b0b0d; --bubble: #23364f; --error: #ff8a80; --ok: #7ddc8f;
     }
   }
   * { box-sizing: border-box; }
   body {
     margin: 0; background: var(--bg); color: var(--fg);
-    font: 16px/1.5 -apple-system, BlinkMacSystemFont, sans-serif;
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, sans-serif;
   }
-  main { max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; }
-  h1 { font-size: 1.5rem; margin: 0 0 8px; }
-  p { margin: 0 0 12px; }
-  .muted { color: var(--muted); }
-  .error { color: var(--error); font-weight: 600; }
+  main { max-width: 560px; margin: 0 auto; padding: 28px 16px 48px; }
+  h1 { font-size: 1.375rem; margin: 0 0 20px; text-align: center; }
+  p { margin: 0; }
+  .error { color: var(--error); font-weight: 600; text-align: center; }
+  .chat { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .chat-head {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    padding: 14px 16px; border-bottom: 1px solid var(--line);
+  }
+  .chat-head strong { font-size: 1rem; }
+  .chat-head span { font-size: 0.8125rem; color: var(--muted); }
+  .thread { display: flex; justify-content: flex-end; padding: 20px 16px 16px; }
   #sentence {
-    margin: 0 0 16px; padding: 12px; background: var(--field);
-    border: 1px solid var(--line); border-radius: 8px;
+    max-width: 100%; padding: 12px 14px; background: var(--bubble);
+    border-radius: 18px 18px 5px 18px;
     white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text;
   }
-  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+  #sentence .address {
+    font: 0.8125rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--accent);
+  }
+  .bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    margin: 0 12px 12px; padding: 8px 8px 8px 16px;
+    border: 1px solid var(--line); border-radius: 26px;
+  }
+  .bar .hint { flex: 1 1 180px; font-size: 0.875rem; color: var(--muted); }
+  .actions { display: flex; flex: 1 1 200px; gap: 8px; }
   button {
-    flex: 1 1 120px; min-height: 48px; min-width: 120px; padding: 10px 24px;
-    font: inherit; font-weight: 600; border-radius: 8px; cursor: pointer;
+    flex: 1 1 0; min-height: 44px; padding: 8px 18px;
+    font: inherit; font-weight: 600; border-radius: 22px; cursor: pointer;
   }
   #copy { color: var(--accent-fg); background: var(--accent); border: 0; }
-  #share { color: var(--accent); background: transparent; border: 2px solid var(--accent); }
+  #share { color: var(--accent); background: transparent; border: 1.5px solid var(--accent); }
   button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  #message { min-height: 1.5em; font-weight: 600; }
+  #message { min-height: 1.55em; margin-top: 16px; font-weight: 600; text-align: center; }
   #message.error { color: var(--error); }
   #message.ok { color: var(--ok); }
   [hidden] { display: none !important; }
@@ -52,30 +69,36 @@
 </head>
 <body>
 <main>
-  <h1>AI 에이전트에게 보낼 문장</h1>
+  <h1>AI 에이전트에게 보낼 메시지</h1>
   <p id="bad-key" class="error" hidden>링크가 올바르지 않습니다. Folio 앱에서 QR 코드를 다시 찍어 주세요.</p>
   <div id="handoff" hidden>
-    <p class="muted">아래 문장을 AI 에이전트에게 보내세요.</p>
-    <p id="sentence"></p>
-    <div class="actions">
-      <button type="button" id="copy">복사</button>
-      <button type="button" id="share" hidden>공유</button>
-    </div>
+    <section class="chat" aria-label="에이전트에게 보낼 메시지">
+      <div class="chat-head"><strong>AI 에이전트</strong><span>에이전트에게 보낼 메시지</span></div>
+      <div class="thread"><p id="sentence"></p></div>
+      <div class="bar">
+        <span class="hint">이 메시지를 에이전트와의 대화에 붙여 넣으세요</span>
+        <div class="actions">
+          <button type="button" id="copy">메시지 복사</button>
+          <button type="button" id="share" hidden>공유</button>
+        </div>
+      </div>
+    </section>
     <p id="message" aria-live="polite"></p>
-    <p class="muted">에이전트(피클 등)와의 대화창에 붙여 넣고 보내세요.</p>
   </div>
 </main>
 <script>
   const KEY_PATTERN = /^[0-9a-f]{32}$/;
   // Folio 앱의 "메시지 복사" 버튼이 복사하는 메시지(mac/Sources/Folio/AgentInboxSheets.swift의
   // AgentLinkRows.message)와 한 글자도 다르지 않아야 한다. 줄은 "\n"으로 잇는다.
-  const sentenceFor = (key) => [
+  const linesFor = (key) => [
     "앞으로 나에게 추천할 채용 공고는 이 페이지에 하나씩 넣어 줘.",
     `https://follio.page/agent/#${key}`,
     "공고 주소는 모음 글 말고 공고 하나의 상세 페이지로 넣어 줘.",
     "내가 어떤 공고를 원하는지 아직 모르면 처음에 한 번만 물어봐 줘.",
     "이 주소는 나만 쓰는 거니까 다른 곳에 적거나 공유하지 말아 줘.",
-  ].join("\n");
+  ];
+  const ADDRESS_LINE = 1;
+  const sentenceFor = (key) => linesFor(key).join("\n");
 
   const badKey = document.getElementById("bad-key");
   const handoff = document.getElementById("handoff");
@@ -83,10 +106,26 @@
   const copyButton = document.getElementById("copy");
   const shareButton = document.getElementById("share");
   const message = document.getElementById("message");
+  // 복사하고 공유하는 글. 화면의 말풍선은 주소 줄만 따로 꾸미므로 말풍선에서 읽지 않는다.
+  let text = "";
 
-  function say(text, kind) {
-    message.textContent = text;
+  function say(words, kind) {
+    message.textContent = words;
     message.className = kind;
+  }
+
+  // 말풍선: 줄마다 글자로만 넣고(textContent) 주소 줄에만 꾸밈을 준다. 줄 사이는 "\n" 그대로라
+  // 손으로 골라 복사해도 같은 글이 된다.
+  function draw(lines) {
+    sentence.replaceChildren();
+    lines.forEach((line, index) => {
+      if (index > 0) sentence.append("\n");
+      if (index !== ADDRESS_LINE) return sentence.append(line);
+      const address = document.createElement("span");
+      address.className = "address";
+      address.textContent = line;
+      sentence.append(address);
+    });
   }
 
   // 키는 주소의 # 뒤에만 있어 서버로 가지 않는다. 기록하거나 저장하지 않는다.
@@ -95,24 +134,25 @@
     const valid = KEY_PATTERN.test(key);
     badKey.hidden = valid;
     handoff.hidden = !valid;
-    sentence.textContent = valid ? sentenceFor(key) : "";
+    text = valid ? sentenceFor(key) : "";
+    draw(valid ? linesFor(key) : []);
     shareButton.hidden = !(valid && typeof navigator.share === "function");
     say("", "");
   }
 
   copyButton.addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText(sentence.textContent);
+      await navigator.clipboard.writeText(text);
       say("복사했습니다", "ok");
     } catch {
       window.getSelection().selectAllChildren(sentence);
-      say("자동으로 복사하지 못했습니다. 선택된 문장을 직접 복사해 주세요.", "error");
+      say("자동으로 복사하지 못했습니다. 선택된 메시지를 직접 복사해 주세요.", "error");
     }
   });
 
   shareButton.addEventListener("click", async () => {
     try {
-      await navigator.share({ text: sentence.textContent });
+      await navigator.share({ text });
       say("", "");
     } catch (error) {
       if (error && error.name === "AbortError") return; // 공유 창을 닫았다
