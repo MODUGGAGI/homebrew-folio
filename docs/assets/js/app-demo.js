@@ -36,26 +36,24 @@ const SHOWCASE = {
         { at: 'tb:compare', hold: 2200 },
         { at: 'tb:compare' },
       ] },
-    { tab: '공고 추가', title: '공고 추가', text: '공고 주소만 붙여 넣으면 본문까지 저장돼요.',
+    { tab: '공고별 이력서 / 자기소개서', title: '공고마다 따로 두는 이력서와 자기소개서', text: '공고 주소만 붙여 넣으면 본문까지 저장되고, 공고마다 이력서와 자기소개서를 따로 다듬어요.',
       steps: [
         { at: 'sb:addApp', hold: 500 },
         { at: 'sheet:url', type: POSTING_URL, hold: 400 },
         { at: 'sheet:load', hold: 2000 },
         { at: 'sheet:add', hold: 1050 },
-        { at: 'post:scroll:560', scroll: true, hold: 1300 },
-      ] },
-    { tab: '공고별 이력서 / 자기소개서', title: '공고마다 따로 두는 이력서와 자기소개서', text: '공고마다 이력서를 따로 다듬고 자기소개서도 그 공고 안에 함께 보관해요.',
-      steps: [
-        { at: 'row:daangn', hold: 1400 },
-        { at: 'row:webtoon', hold: 1600 },
+        { at: 'post:scroll:560', scroll: true, hold: 1100 },
+        { at: 'ver:tailored:2', hold: 1500 },
         { at: 'app:cl', hold: 900 },
         { at: 'cl:answer:2', type: CL_TYPED, hold: 2200 },
       ] },
-    { tab: '채용 일정 관리', title: '마감일이 모이는 캘린더', text: '공고마다 마감일이 캘린더에 모이고 다가오는 마감부터 차례로 보여 줘요.',
+    { tab: '채용 일정 관리', title: '마감일이 모이는 캘린더', text: '마감일과 면접, 코딩 테스트 일정이 캘린더에 모이고 다가오는 일정부터 차례로 보여 줘요.',
       steps: [
         { at: 'sw:calendar', hold: 1700 },
         { at: 'chip:naver', hold: 1800 },
         { at: 'chip:webtoon', hold: 2000 },
+        { at: 'step:socar:2', hold: 2000 },
+        { at: 'step:hyundai:1', hold: 1800 },
         { at: 'cal:back', hold: 1400 },
       ] },
     { tab: '스터디', title: '같이 취준하는 친구들과 나누는 공고', text: '같이 취준하는 친구들과 스터디를 만들고, 좋은 공고를 발견하면 바로 나눠 보세요.', note: '※ 내 공고에 추가하면 자동으로 스터디에 공유돼요. 이력서, 자기소개서, 진행 상태는 보이지 않아요.',
@@ -64,6 +62,12 @@ const SHOWCASE = {
         { at: 'rp:musinsa', hold: 1500 },
         { at: 'take:musinsa', hold: 2600 },
         { at: 'rp:coupang', hold: 1400 },
+      ] },
+    { tab: 'AI 에이전트 추천함', title: 'AI 에이전트가 찾아 주는 공고', text: 'AI 에이전트에게 추천함 링크를 알려 주면, 찾아 준 공고가 Folio에 바로 들어와요.', note: '※ 가져오기를 눌러야 내 공고가 돼요. 이미 추가한 공고는 따로 표시해요.',
+      steps: [
+        { at: 'sw:agents', hold: 1500 },
+        { at: 'ar:ridi', hold: 1500 },
+        { at: 'agent:take', hold: 2600 },
       ] },
   ],
 };
@@ -90,19 +94,26 @@ const SHOWCASE = {
   const APPS = [
     ['webtoon', 'NAVER WEBTOON', 'preparing'], ['naver', 'NAVER', 'preparing'], ['kakao', '카카오', 'preparing'],
     ['line', 'LINE', 'preparing'], ['baemin', '배달의민족', 'submitted'], ['daangn', '당근', 'submitted'], ['toss', '토스', 'submitted'],
+    ['nexon', '넥슨', 'submitted'], ['socar', '쏘카', 'submitted'], ['hyundai', '현대오토에버', 'submitted'],
   ];
+  const appImg = (k) => `<img src="assets/app/${k}.png" alt="">`;
   // ApplicationRow: the role under the company name.
   const ROLES = {
     webtoon: '[2027 상반기 채용연계형 인턴십] 네이버웹툰 백엔드 서버 개발', naver: '[2027 신입] 검색 백엔드 개발',
     kakao: '서버 개발자 (신입)', line: 'Backend Engineer', baemin: '서버 개발자', daangn: '백엔드 엔지니어', toss: 'Server Developer',
+    nexon: '게임 서버 개발 (신입)', socar: '백엔드 엔지니어', hyundai: '클라우드 서버 개발',
   };
-  // ApplicationStage: a submitted posting's selection steps. `date` is [month, day, time?] for the step waited on.
+  // ApplicationStage: a submitted posting's selection steps. `date` is [month, day, time?] when the step is scheduled;
+  // a dated step is a chip on the calendar (StageChip), and one still waited on from today is in 다가오는 일정 too.
   const STAGES = {
-    baemin: [['서류 전형', 'passed'], ['1차 면접', 'passed'], ['최종 면접', 'passed']],
+    baemin: [['서류 전형', 'passed'], ['1차 면접', 'passed', [11, 13, '오후 2:00']], ['최종 면접', 'passed', [11, 18, '오전 11:00']]],
     toss: [['서류 전형', 'passed'], ['1차 면접', 'waiting', [11, 24, '오후 2:00']]],
+    nexon: [['서류 전형', 'passed'], ['코딩 테스트', 'waiting', [11, 22, '오후 2:00']]],
+    socar: [['서류 전형', 'passed'], ['1차 면접', 'passed', [11, 16, '오전 10:00']], ['2차 면접', 'waiting', [11, 26, '오전 11:00']]],
+    hyundai: [['서류 전형', 'passed'], ['코딩 테스트', 'failed', [11, 12, '오후 3:00']]],
   };
   // Application.submittedAt; a posting submitted in the demo was sent today.
-  const SUBMIT_DAYS = { baemin: [11, 10], daangn: [11, 5], toss: [11, 14], webtoon: [11, 19], naver: [11, 19], kakao: [11, 19] };
+  const SUBMIT_DAYS = { baemin: [11, 10], daangn: [11, 5], toss: [11, 14], nexon: [11, 6], socar: [11, 3], hyundai: [11, 2], webtoon: [11, 19], naver: [11, 19], kakao: [11, 19] };
   // Application.statusLabel and stageLabel: where the selection stands once submitted, the first step not passed.
   const stageLabel = (k) => {
     const st = STAGES[k];
@@ -121,16 +132,31 @@ const SHOWCASE = {
   const ROOMS = [
     { id: 'study', name: '백엔드 취준', members: ['me', 'hw', 'jy', 'ms'], code: 'K7QM-4D2X',
       postings: [
-        { id: 'coupang', company: '쿠팡', role: 'Backend Engineer (신입)', host: 'coupang.jobs', by: ['hw'], dl: [11, 25, '18:00'], isNew: true },
-        { id: 'musinsa', company: '무신사', role: '백엔드 개발자', host: 'corp.musinsa.com', by: ['jy'], dl: [11, 30] },
-        { id: 'ohou', company: '오늘의집', role: '서버 개발자', host: 'bucketplace.com', by: ['ms'] },
-        { id: 'yanolja', company: '야놀자', role: 'Java 백엔드 개발', host: 'careers.yanolja.co', by: ['hw', 'ms'], dl: [12, 2], isNew: true },
+        { id: 'coupang', company: '쿠팡', role: 'Backend Engineer (신입)', host: 'coupang.jobs', brand: '#e0322b', by: ['hw'], dl: [11, 25, '18:00'], isNew: true },
+        { id: 'musinsa', company: '무신사', role: '백엔드 개발자', host: 'corp.musinsa.com', brand: '#111', by: ['jy'], dl: [11, 30] },
+        { id: 'ohou', company: '오늘의집', role: '서버 개발자', host: 'bucketplace.com', brand: '#35c5f0', by: ['ms'] },
+        { id: 'yanolja', company: '야놀자', role: 'Java 백엔드 개발', host: 'careers.yanolja.co', brand: '#ff3478', by: ['hw', 'ms'], dl: [12, 2], isNew: true },
       ] },
     { id: 'class', name: '컴공 23학번', members: ['me', 'sam', 'yr', 'dh', 'sb', 'hw'], code: 'P3WN-8RKA', postings: [] },
   ];
-  const ROOM_TEXT = ['주요 업무', '· 서비스의 API와 데이터 구조를 설계하고 개발합니다.', '· 트래픽이 몰리는 순간에도 안정적인 서버를 만듭니다.', '',
-    '자격 요건', '· Java, Kotlin 또는 Go로 웹 서버를 만들어 본 분', '· HTTP, 데이터베이스, 캐시에 대한 기본 이해가 있는 분', '',
-    '우대 사항', '· 직접 만든 서비스를 배포하고 운영해 본 분'];
+  // The posting page every saved snapshot shows (jobPage): made up, laid out as a company's careers site would be.
+  const JOB = {
+    intro: '하루 수백만 명이 쓰는 서비스의 서버를 함께 만들 신입 백엔드 엔지니어를 찾습니다. 작은 팀에서 설계부터 배포와 운영까지 직접 맡아요.',
+    sections: [
+      ['이런 일을 해요', ['서비스의 API와 데이터 구조를 설계하고 개발합니다.', '트래픽이 몰리는 순간에도 안정적인 서버를 만듭니다.', '로그와 지표를 보며 느린 곳을 찾아 고칩니다.']],
+      ['이런 분을 찾아요', ['Java, Kotlin 또는 Go로 웹 서버를 만들어 본 분', 'HTTP, 데이터베이스, 캐시에 대한 기본 이해가 있는 분', '모르는 것을 묻고 함께 답을 찾는 분']],
+      ['이런 분이면 더 좋아요', ['직접 만든 서비스를 배포하고 운영해 본 분', '부하 테스트로 병목을 찾아 본 분']],
+    ],
+    steps: ['서류 전형', '코딩 테스트', '1차 면접', '최종 면접'],
+  };
+  // 에이전트 보기 (AgentInboxScreen.swift): one inbox, 피클's, with what its agent put in, newest first. A page read
+  // shows its favicon; 당근 is already one of the user's postings, so it carries the green mark.
+  const AGENT = { name: '피클', icon: 'assets/app/pickle.png' };
+  const RECS = [
+    { id: 'kakaopay', company: '카카오페이', role: '서버 개발자 (신입)', host: 'kakaopay.com', tile: ['#ffcd00', '#000'], dl: [11, 28], isNew: true },
+    { id: 'ridi', company: '리디', role: '백엔드 엔지니어', host: 'ridicorp.com', tile: ['#1e9eff', '#fff'], dl: [12, 4], isNew: true },
+    { id: 'daangn', company: '당근', role: '백엔드 엔지니어', host: 'about.daangn.com', icon: 'assets/app/daangn.png', tile: ['#ff6f0f', '#fff'], owned: true },
+  ];
   // Applications a click can open. `doc` is the folder under assets/docs/ holding that application's resume.
   const APPINFO = {
     webtoon: { name: 'NAVER WEBTOON', role: '[2027 상반기 채용연계형 인턴십] 네이버웹툰 백엔드 서버 개발', host: 'recruit.webtoonscorp.com', doc: 'tailored', cover: true },
@@ -159,7 +185,7 @@ const SHOWCASE = {
     webtoon: { role: APPINFO.webtoon.role, day: 21, time: '17:00', urgency: 'soon', resume: [2, '캐시 수치와 부하 테스트 추가', [11, 17]], cover: true },
     kakao: { role: '서버 개발자 (신입)', day: 27, resume: [1, '이력서 v4에서 카카오 공고에 맞춤', [11, 15]], cover: true },
     line: { role: 'Backend Engineer', always: true },
-    daangn: { day: 6 }, baemin: { day: 13 }, toss: { day: 17 },
+    daangn: { day: 6 }, baemin: { day: 10 }, toss: { day: 14 }, nexon: { day: 7 }, socar: { day: 4 }, hyundai: { day: 3 },
   };
   const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
   // Fmt.weekday: "11월 20일 금요일". November 1st is a Sunday.
@@ -218,6 +244,12 @@ const SHOWCASE = {
     checkCircle: '<circle class="solid-ic" cx="8" cy="8" r="6.6"/><path d="M5.2 8.2l1.9 1.9 3.8-4.2" stroke="#fff" stroke-width="1.8"/>',
   };
   const ic = (name) => `<svg viewBox="0 0 16 16" aria-hidden="true">${I[name]}</svg>`;
+  // AgentGlyph (design/agents/pickle-glyph*.svg): the outline with filled eyes; chosen, a filled body with black eyes.
+  const PICKLE = 'M12 3.663A5.9 5.9 0 0 1 20.337 12A5.9 5.9 0 0 1 12 20.337A5.9 5.9 0 0 1 3.663 12A5.9 5.9 0 0 1 12 3.663Z';
+  const EYES = (cls) => `<ellipse class="${cls}" cx="9.6" cy="12.3" rx="1.5" ry="2.4"/><ellipse class="${cls}" cx="14.4" cy="12.3" rx="1.5" ry="2.4"/>`;
+  const agentGlyph = (filled) => `<svg class="ag" viewBox="0 0 24 24" aria-hidden="true">${filled
+    ? `<path class="solid-ic" fill-rule="evenodd" d="${PICKLE} M8.1 12.3a1.5 2.4 0 1 0 3 0a1.5 2.4 0 1 0 -3 0Z M12.9 12.3a1.5 2.4 0 1 0 3 0a1.5 2.4 0 1 0 -3 0Z"/>${EYES('eye')}`
+    : `<path d="${PICKLE}"/>${EYES('solid-ic')}`}</svg>`;
 
   /* Markup */
   const vrow = (doc, n, latest) => `
@@ -263,7 +295,7 @@ const SHOWCASE = {
   const fmtDeadline = ([m, d, t]) => `${m}월 ${d}일${t ? ` ${t.includes(':') && !t.includes('오') ? koTime(t) : t}` : ''}`;
 
   /* ApplicationRow in the sidebar: the name with its role under it; at the right the status over the closing day. */
-  const sbRow = (k, name) => `<div class="row arow"${APPINFO[k] ? ` data-at="row:${k}"` : ''} data-item="${k}"><img src="assets/app/${k}.png" alt=""><span class="nm"><span class="t">${name}</span><span class="rl">${ROLES[k]}</span></span><span class="st" data-status-of="${k}"></span></div>`;
+  const sbRow = (k, name) => `<div class="row arow"${APPINFO[k] ? ` data-at="row:${k}"` : ''} data-item="${k}">${appImg(k)}<span class="nm"><span class="t">${name}</span><span class="rl">${ROLES[k]}</span></span><span class="st" data-status-of="${k}"></span></div>`;
   // statusLabel over deadlineLabel (before submitting) or scheduleLabel (the step waited on), with the row's colour.
   function sbStatus(k, status) {
     const c = CAL[k] || {};
@@ -354,17 +386,69 @@ const SHOWCASE = {
       <p class="sec rf-sec">친구가 담은 공고<span class="rf-ref">${ic('refresh')}</span></p>
     </div>
     ${lensbox(r.postings.map(roomRow).join(''), 'feed')}`;
-  // RoomPostingDetail without a saved page: where it is from, who put it there, and its text.
-  const roomDetail = (p) => `
-    <div class="rd-in">
-      <p class="rd-host">${p.host}</p>
-      <h3>${p.company} · ${p.role}</h3>
-      <p class="rd-dl">${p.dl ? `${fmtDeadline(p.dl)} 마감` : '상시 채용'}</p>
-      <p class="rd-by">${dots(p.by, 20)}<b>${addedLabel(p.by)}</b></p>
-      <hr>
-      <div class="rd-text">${ROOM_TEXT.map((l) => (l ? `<p>${l}</p>` : '<br>')).join('')}</div>
-      <p class="rd-foot">공고 본문만 함께 봐요. 친구의 이력서, 자기소개서, 진행 상태는 보이지 않아요.</p>
+  /* A saved snapshot of a posting's page: the site's bar, the role over its tags and 지원하기, then the text in sections
+     beside a summary card. */
+  const jobPage = (p, brand) => `
+    <div class="wp" style="--b:${brand}">
+      <div class="wp-nav"><span class="wp-logo">${p.company[0]}</span><b>${p.company}</b><span class="wp-tag">채용</span>
+        <span class="wp-links"><span class="on">채용 공고</span><span>팀 소개</span><span>복지</span><span>FAQ</span></span></div>
+      <div class="wp-hero">
+        <p class="wp-crumb">채용 공고 · Engineering</p>
+        <h1>${p.role}</h1>
+        <div class="wp-chips"><span>백엔드</span><span>신입</span><span>정규직</span><span>서울</span></div>
+      </div>
+      <div class="wp-body">
+        <div class="wp-main">
+          <p class="wp-intro">${JOB.intro}</p>
+          ${JOB.sections.map(([h, items]) => `<h2>${h}</h2><ul>${items.map((t) => `<li>${t}</li>`).join('')}</ul>`).join('')}
+          <h2>채용 절차</h2>
+          <div class="wp-steps">${JOB.steps.map((t, i) => `<span><i>${i + 1}</i>${t}</span>`).join('')}</div>
+        </div>
+        <aside class="wp-side">
+          <dl><dt>직군</dt><dd>백엔드 개발</dd><dt>경력</dt><dd>신입</dd><dt>근무지</dt><dd>서울</dd><dt>마감</dt><dd>${p.dl ? fmtDeadline(p.dl) : '상시 채용'}</dd></dl>
+          <span class="wp-apply">지원하기</span>
+        </aside>
+      </div>
     </div>`;
+  // RoomPostingDetail with a saved page: who put it there over the page as the friend saved it.
+  const roomDetail = (p) => `
+    <p class="rd-by">${dots(p.by, 20)}<b>${addedLabel(p.by)}</b><span class="rd-host">${p.host}</span></p>
+    <div class="wp-frame">${jobPage(p, p.brand)}</div>`;
+
+  /* 에이전트 보기 (AgentSidebar, AgentRecommendationCard): the inbox as a folder with its recommendations set in under
+     it, the picked one's card in the middle and its page, read when it came in, on the right. */
+  const fav = (p) => (p.icon ? `<img src="${p.icon}" alt="">` : `<span class="fav" style="--c:${p.tile[0]};--t:${p.tile[1]}">${p.company[0]}</span>`);
+  const recRow = (p) => `
+    <div class="row arec" data-at="ar:${p.id}" data-item="${p.id}" data-rec="${p.id}">${fav(p)}
+      <span class="nm"><span class="rc">${p.company}${p.isNew ? '<i class="udot"></i>' : ''}</span><span class="rl">${p.role}</span></span>
+      ${p.owned ? `<span class="own">${ic('checkCircle')}</span>` : ''}
+      <div class="brought">${ic('checkCircle')}내 공고에 추가됨</div>
+    </div>`;
+  const agentRows = () => `
+    <div class="row ibx"><img src="${AGENT.icon}" alt=""><span class="rname"><span class="t">${AGENT.name}</span><span class="badge" data-abadge></span></span><span class="chev">${ic('right')}</span></div>
+    ${RECS.map(recRow).join('')}`;
+  const agentSidebar = () => `
+    <div class="asb">
+      <div class="rhead"><p class="sec ahd">AI 에이전트<span class="rf-ref">${ic('refresh')}</span></p>
+        <div class="add tint">${ic('plus')}에이전트 추천함 추가</div>
+      </div>
+      ${lensbox(agentRows(), 'agents-list')}
+    </div>`;
+  const recCard = (p) => `
+    <div class="ac-in">
+      <h3>${p.company}</h3>
+      <p class="ac-role">${p.role}</p>
+      <div class="ac-meta">
+        <span class="ac-link">${ic('link')}${p.host}</span>
+        <span><img src="${AGENT.icon}" alt="">${AGENT.name} 추천 · 오늘</span>
+        ${p.owned ? `<span class="ac-own">${ic('checkCircle')}이미 추가한 공고예요</span>` : ''}
+        ${p.dl ? `<span>${ic('cal')}${fmtDeadline(p.dl)} 마감</span>` : ''}
+      </div>
+      <div class="ac-btns">${p.owned
+        ? '<span class="solid prime">내 공고 보기</span><span class="solid">그래도 가져오기</span>'
+        : '<span class="solid prime" data-at="agent:take">가져오기</span>'}<span class="solid">버리기</span></div>
+    </div>`;
+  const recPage = (p) => `<div class="wp-frame">${jobPage(p, p.tile[0] === '#ffcd00' ? '#191919' : p.tile[0])}</div>`;
 
   /* The calendar (CalendarScreen): chips on closing days, what closes next on the right. */
   const appName = (k) => APPS.find(([key]) => key === k)[1];
@@ -374,11 +458,24 @@ const SHOWCASE = {
     const c = CAL[k];
     const cls = submitted(k) ? 'done' : c.urgency || '';
     const tail = submitted(k) ? ic('check') : c.time ? `<span class="tm">${c.time}</span>` : '';
-    return `<span class="chip ${cls}" data-at="chip:${k}" data-chip="${k}"><img src="assets/app/${k}.png" alt=""><span class="cn">${appName(k)}</span>${tail}</span>`;
+    return `<span class="chip ${cls}" data-at="chip:${k}" data-chip="${k}">${appImg(k)}<span class="cn">${appName(k)}</span>${tail}</span>`;
+  };
+  // "오후 2:00" → "14:00", as Fmt.clock writes a step's time on its chip.
+  const clock = (t) => {
+    const [, half, h, m] = t.match(/(오전|오후) (\d+):(\d+)/);
+    return `${String((+h % 12) + (half === '오후' ? 12 : 0)).padStart(2, '0')}:${m}`;
+  };
+  // The dated steps of submitted postings, as CalendarMonths.steps lists them.
+  const STEPS = Object.entries(STAGES).flatMap(([k, st]) => st.map(([name, result, date], i) => ({ k, i, name, result, date })).filter((step) => step.date));
+  // StageChip: green with the time; passed, checked; failed, grey and struck through.
+  const stageChip = ({ k, i, name, result, date }) => {
+    const tail = result === 'passed' ? ic('check') : result === 'failed' ? '' : date[2] ? `<span class="tm">${clock(date[2])}</span>` : '';
+    return `<span class="chip stage ${result}" data-at="step:${k}:${i}" data-chip="${k}">${appImg(k)}<span class="cn">${appName(k)} ${name}</span>${tail}</span>`;
   };
   const dayCell = (d) => {
     if (!d) return '<div class="cday blank"></div>';
-    const chips = Object.keys(CAL).filter((k) => CAL[k].day === d).map(chip).join('');
+    const chips = Object.keys(CAL).filter((k) => CAL[k].day === d).map(chip).join('')
+      + STEPS.filter((st) => st.date[1] === d).map(stageChip).join('');
     const cls = d === TODAY ? ' today' : d < TODAY ? ' past' : '';
     return `<div class="cday${cls}"><span class="dn">${d}</span>${chips}</div>`;
   };
@@ -398,32 +495,37 @@ const SHOWCASE = {
     return `<div class="row up ${c.urgency || ''}" data-at="up:${k}"><img src="assets/app/${k}.png" alt=""><span class="t">${appName(k)}</span>${tail}</div>`;
   };
   // UpcomingDeadlines: the open postings by closing day, then those open until filled pinned below a line.
+  // A step waited on: the company, the step in green, D-n in green.
+  const stepRow = ({ k, name, date }) => `<div class="row up step">${appImg(k)}<span class="t">${appName(k)} <em>${name}</em></span><span class="dd">D-${date[1] - TODAY}</span></div>`;
   const upcoming = () => {
     const open = Object.keys(CAL).filter((k) => !submitted(k));
     const dated = open.filter((k) => CAL[k].day).sort((a, b) => CAL[a].day - CAL[b].day);
-    const days = [...new Set(dated.map((k) => CAL[k].day))];
-    return `<div class="cp-up"><p class="cp-h">다가오는 마감</p>
-        ${days.map((d) => `<p class="cp-day">${weekday(d)}</p>${dated.filter((k) => CAL[k].day === d).map((k) => upRow(k)).join('')}`).join('')}</div>
+    const steps = STEPS.filter((st) => st.result === 'waiting' && st.date[1] >= TODAY);
+    const days = [...new Set([...dated.map((k) => CAL[k].day), ...steps.map((st) => st.date[1])])].sort((a, b) => a - b);
+    return `<div class="cp-up"><p class="cp-h">다가오는 일정</p>
+        ${days.map((d) => `<p class="cp-day">${weekday(d)}</p>${dated.filter((k) => CAL[k].day === d).map((k) => upRow(k)).join('')}${steps.filter((st) => st.date[1] === d).map(stepRow).join('')}`).join('')}</div>
       <div class="cp-low"><p class="cp-h">상시 채용</p>${open.filter((k) => CAL[k].always).map((k) => upRow(k, false)).join('')}</div>`;
   };
   // PostingPanel: back to the list, the posting's head, then its documents as short rows.
-  const postPanel = (k) => {
+  // PostingPanel: back to the list, the posting's head, then its documents as short rows. A submitted posting is
+  // locked: its add slots are gone and its timeline shows where the selection stands.
+  const postPanel = (k, status) => {
     const c = CAL[k];
-    const [n, note, md] = c.resume;
-    return `<div class="cp-back">${ic('left')}다가오는 마감</div>
-      <div class="ahead" data-status="preparing">
-        <div class="aname"><img src="assets/app/${k}.png" alt=""><div><b>${appName(k)}</b><span>${c.role}</span></div></div>
-        ${deadlineLine(k, 'preparing')}
-        ${timeline(k, 'preparing')}
+    const open = status === 'preparing';
+    const [n, note, md] = c.resume || [1, `이력서 v4에서 ${appName(k)} 공고에 맞춤`, SUBMIT_DAYS[k]];
+    return `<div class="cp-back">${ic('left')}다가오는 일정</div>
+      <div class="ahead" data-status="${status}">
+        <div class="aname">${appImg(k)}<div><b>${appName(k)}</b><span>${c.role || ROLES[k]}</span></div></div>
+        ${deadlineLine(k, status)}
+        ${timeline(k, status)}
       </div>
       <p class="sec">공고</p>
       <div class="row jd">${ic('page')}<span class="t">공고 내용</span></div>
       <p class="sec">이력서</p>
       <div class="vrow"><div class="vsum"><span class="vn">v${n}</span><span class="vbody"><span class="note">${note}</span><span class="date">${stamp(md)}</span></span></div></div>
-      <p class="sec">포트폴리오</p>
-      <div class="slot">${ic('plus')}포트폴리오 추가</div>
-      <p class="sec">자기소개서</p>
-      ${c.cover ? `<div class="row cl">${ic('quote')}<span class="t">문항과 답변</span></div>` : `<div class="slot">${ic('plus')}자기소개서 추가</div>`}`;
+      ${open ? `<p class="sec">포트폴리오</p><div class="slot">${ic('plus')}포트폴리오 추가</div>` : ''}
+      ${c.cover ? `<p class="sec">자기소개서</p><div class="row cl">${ic('quote')}<span class="t">문항과 답변</span></div>`
+        : open ? `<p class="sec">자기소개서</p><div class="slot">${ic('plus')}자기소개서 추가</div>` : ''}`;
   };
 
   frame.innerHTML = `
@@ -443,6 +545,7 @@ const SHOWCASE = {
       <span class="trash">${ic('trash')}</span>
       </div>
       ${roomSidebar()}
+      ${agentSidebar()}
     </aside>
 
     <section class="detail">
@@ -498,11 +601,17 @@ const SHOWCASE = {
       <div class="rdet"></div>
     </section>
 
+    <section class="agents">
+      <div class="acol"></div>
+      <div class="apage"></div>
+    </section>
+
     <span class="lights"><i></i><i></i><i></i></span>
     <span class="sbtog">${ic('sidebar')}</span>
     <div class="wsw"><span class="plate"></span>
       <span class="seg" data-at="sw:docs"><span class="o">${ic('docs')}</span><span class="f">${ic('docsF')}</span></span>
       <span class="seg" data-at="sw:rooms"><span class="o">${ic('people')}</span><span class="f">${ic('peopleF')}</span><i class="news"></i></span>
+      <span class="seg" data-at="sw:agents"><span class="o">${agentGlyph(false)}</span><span class="f">${agentGlyph(true)}</span><i class="news anews"></i></span>
       <span class="seg" data-at="sw:calendar"><span class="o">${ic('cal')}</span><span class="f">${ic('calF')}</span></span>
     </div>
 
@@ -543,6 +652,7 @@ const SHOWCASE = {
     added: false, sheet: null, postY: 0, typed: '', writing: false, view: 'docs', calSel: null,
     status: Object.fromEntries(APPS.map(([k, , s]) => [k, s])),
     room: 'study', rp: null, seen: [], taken: [],
+    ar: null, aSeen: [], aTaken: [],
   };
   const clone = (s) => JSON.parse(JSON.stringify(s));
   let state = clone(INITIAL);
@@ -571,7 +681,7 @@ const SHOWCASE = {
     if (at === 'status:submit' && APPINFO[s.sel]) s.status[s.sel] = s.status[s.sel] === 'preparing' ? 'submitted' : 'preparing';
     // WorkspaceSwitch: the calendar opens on what closes next. A chip or a row shows that posting in the panel.
     if (kind === 'sw') { s.view = a; s.calSel = null; s.comparing = false; }
-    if ((kind === 'chip' || kind === 'up') && s.view === 'calendar') s.calSel = a;
+    if ((kind === 'chip' || kind === 'up' || kind === 'step') && s.view === 'calendar') s.calSel = a;
     if (at === 'cal:back') s.calSel = null;
     // RoomFeed: a posting shown is seen; 가져오기 moves the pick to the one under it (above, at the end) first.
     if (kind === 'room') { s.room = a; s.rp = null; }
@@ -585,6 +695,20 @@ const SHOWCASE = {
     if (s.view === 'rooms') {
       const pick = s.rp ?? roomOf(s.room).postings.find((p) => !s.taken.includes(p.id))?.id;
       if (pick && !s.seen.includes(pick)) s.seen.push(pick);
+    }
+    // 에이전트 보기: as a room's feed, 가져오기 moves the pick to the one under it first, and a shown one is seen.
+    if (kind === 'ar' && s.view === 'agents') s.ar = a;
+    if (at === 'agent:take' && s.view === 'agents') {
+      const left = RECS.filter((p) => !s.aTaken.includes(p.id));
+      const i = left.findIndex((p) => p.id === (s.ar ?? left[0]?.id));
+      if (i >= 0) {
+        s.ar = (left[i + 1] || left[i - 1] || {}).id ?? null;
+        s.aTaken.push(left[i].id);
+      }
+    }
+    if (s.view === 'agents') {
+      const pick = s.ar ?? RECS.find((p) => !s.aTaken.includes(p.id))?.id;
+      if (pick && !s.aSeen.includes(pick)) s.aSeen.push(pick);
     }
     return s;
   }
@@ -741,6 +865,8 @@ const SHOWCASE = {
     }
     app.style.setProperty('--py', s.postY);
     renderCalendar();
+    // Before the rooms, which note the view shown last.
+    renderAgents(instant);
     renderRooms(instant);
     renderSheet();
     if (s.sheet?.phase === 'loading') later(() => { state = act(state, 'sheet:loaded'); render(); }, SHOWCASE.load);
@@ -749,9 +875,12 @@ const SHOWCASE = {
     // In 방 보기 the bar's title is the room's name and its subtitle the head count.
     const room = roomOf(s.room);
     const inRooms = s.view === 'rooms';
-    app.dataset.titled = String(inRooms || kind !== 'none');
-    const title = inRooms ? room.name : kind === 'master' ? MASTERS[s.sel].title : kind === 'app' ? info.name : 'Folio';
-    const sub = inRooms ? `${room.members.length}명` : kind === 'master' ? `v${s.ver[s.sel]} · ${fullDay(DATES[s.sel][s.ver[s.sel] - 1])}` : kind === 'app' ? info.role : '';
+    // In 에이전트 보기 it is "AI 에이전트" over how many recommendations wait (`librarySubtitle`).
+    const inAgents = s.view === 'agents';
+    const waiting = RECS.filter((p) => !s.aTaken.includes(p.id)).length;
+    app.dataset.titled = String(inRooms || inAgents || kind !== 'none');
+    const title = inRooms ? room.name : inAgents ? 'AI 에이전트' : kind === 'master' ? MASTERS[s.sel].title : kind === 'app' ? info.name : 'Folio';
+    const sub = inRooms ? `${room.members.length}명` : inAgents ? (waiting ? `추천 ${waiting}개` : '') : kind === 'master' ? `v${s.ver[s.sel]} · ${fullDay(DATES[s.sel][s.ver[s.sel] - 1])}` : kind === 'app' ? info.role : '';
     $('.tb-title b').textContent = title;
     $('.tb-title span').textContent = sub;
     $('.base-cap').hidden = !s.comparing;
@@ -800,7 +929,7 @@ const SHOWCASE = {
     const post = $('.cp.post');
     if (s.calSel && shown.calSel !== s.calSel) {
       // From one posting to another the new one fades in over the same place (`state`).
-      post.innerHTML = `<div class="cp-in">${postPanel(s.calSel)}</div>`;
+      post.innerHTML = `<div class="cp-in">${postPanel(s.calSel, s.status[s.calSel])}</div>`;
     }
     shown.calSel = s.calSel;
     $('.cp.list').classList.toggle('on', !s.calSel);
@@ -854,6 +983,43 @@ const SHOWCASE = {
     if (pick && shown.rp !== pick.id) det.innerHTML = `<div class="rd-wrap">${roomDetail(pick)}</div>`;
     shown.rp = pick?.id;
     shown.view = s.view;
+  }
+
+  /* 에이전트 보기: the inbox's rows with the picked one under the lens, its card and page. A recommendation brought in
+     leaves its row as a room's posting does. */
+  function renderAgents(instant) {
+    const s = state;
+    const left = RECS.filter((p) => !s.aTaken.includes(p.id));
+    const pick = left.find((p) => p.id === s.ar) || left[0];
+    const unseen = left.filter((p) => p.isNew && !s.aSeen.includes(p.id)).length;
+    $('.wsw .anews').classList.toggle('on', s.view !== 'agents' && unseen > 0);
+    const box = $('.asb .lensbox');
+    // A scene played again starts with the recommendations back in the inbox: the rows are drawn anew.
+    if ((shown.aTaken || []).some((id) => !s.aTaken.includes(id))) {
+      $('.rows', box).innerHTML = agentRows();
+      shown.aTaken = [];
+    }
+    $('[data-abadge]', box).textContent = unseen || '';
+    RECS.forEach((p) => {
+      if ((shown.aTaken || []).includes(p.id) || !s.aTaken.includes(p.id)) return;
+      const row = $(`.rows [data-rec="${p.id}"]`, box);
+      if (instant || reduce.matches) { row.classList.add('gone', 'flat'); return; }
+      row.classList.add('taking');
+      later(() => row.classList.add('gone'), IMPORT_LEAVE);
+      later(() => { row.classList.add('flat'); place(true); }, IMPORT_LEAVE + WIPE);
+    });
+    shown.aTaken = [...s.aTaken];
+    const place = (follow = false) => {
+      $$('.rows .arec', box).forEach((r) => r.classList.toggle('seen', s.aSeen.includes(r.dataset.rec)));
+      copyRows(box);
+      placeLens(box, pick && $(`.rows [data-rec="${pick.id}"]`, box), !follow && (instant || shown.view !== 'agents'));
+    };
+    place();
+    if (shown.ar !== pick?.id) {
+      $('.acol').innerHTML = pick ? `<div class="rd-wrap">${recCard(pick)}</div>` : '';
+      $('.apage').innerHTML = pick ? `<div class="rd-wrap">${recPage(pick)}</div>` : '';
+    }
+    shown.ar = pick?.id;
   }
 
   /* The cover letter: only the second answer and its count change while the scene types. */

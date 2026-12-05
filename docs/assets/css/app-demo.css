@@ -82,6 +82,14 @@
 }
 .col .glass { background: rgba(0, 0, 0, .035); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .05), 0 1px 3px rgba(0, 0, 0, .08), inset 0 1px 0 rgba(255, 255, 255, .8); }
 .lensbox.on > .glass { opacity: 1; transform: translate(var(--x), var(--y)); }
+/* SelectionSurface.markGutter: a solid accent bar as tall as the glass, in the middle of the gutter left of it (12 in
+   the sidebar, 16 in the middle columns), so the picked row is easy to find. It moves and settles with the glass. */
+.glass::before {
+  content: ''; position: absolute; top: 0; bottom: 0; width: 3px; border-radius: 999px; background: var(--accent);
+  left: calc(var(--g, 16px) / -2 - 1.5px);
+}
+.sb .lensbox { --g: 12px; }
+.col .lensbox { --g: 8px; }
 .lensbox > .rows { position: relative; z-index: 1; }
 .lensbox > .lcopy {
   position: absolute; inset: 0; z-index: 2; pointer-events: none; color: var(--accent); padding: inherit;
@@ -249,9 +257,9 @@
 .lcopy .arow.urgent .s1, .lcopy .arow.urgent .s2 { color: #ff3b30; }
 
 /* The sidebar's two contents, 문서 보기 and 방 보기, fading through each other. */
-.sb .lib, .sb .rsb { position: absolute; inset: 0; transition: opacity var(--state), visibility 0s linear .28s; }
-.sb .rsb, .app[data-view="rooms"] .sb .lib { opacity: 0; visibility: hidden; }
-.app[data-view="rooms"] .sb .rsb { opacity: 1; visibility: visible; transition: opacity var(--state); }
+.sb .lib, .sb .rsb, .sb .asb { position: absolute; inset: 0; transition: opacity var(--state), visibility 0s linear .28s; }
+.sb .rsb, .sb .asb, .app[data-view="rooms"] .sb .lib, .app[data-view="agents"] .sb .lib { opacity: 0; visibility: hidden; }
+.app[data-view="rooms"] .sb .rsb, .app[data-view="agents"] .sb .asb { opacity: 1; visibility: visible; transition: opacity var(--state); }
 .jd svg { width: 15px; height: 15px; }
 .host { font-size: 10px; color: var(--ink2); font-weight: 400; }
 .jd { gap: 6px; padding: 6px 10px; line-height: 17px; font-weight: 400; }
@@ -404,12 +412,12 @@
 }
 .app .cl-add svg { width: 17px; height: 17px; stroke-width: 2.2; }
 
-/* WorkspaceSwitch: 문서 | 방 | 캘린더, icons alone on a grey capsule at the sidebar's top right, one white plate under
+/* WorkspaceSwitch: 문서 | 방 | 에이전트 | 캘린더, icons alone on a grey capsule at the sidebar's top right, one white plate under
    the chosen one, whose icon is filled in the accent colour. In the calendar (sidebar closed) it takes the sidebar
    button's place; while comparing it goes with the sidebar. */
 .wsw {
   position: absolute; left: 0; top: 12px; z-index: 6; display: flex; padding: 2px; border-radius: 999px; background: rgba(0, 0, 0, .06);
-  transform: translateX(162px); transition: transform var(--panel), opacity var(--panel);
+  transform: translateX(124px); transition: transform var(--panel), opacity var(--panel);
 }
 .app[data-view="calendar"] .wsw { transform: translateX(84px); }
 .app[data-comparing="true"] .wsw { opacity: 0; }
@@ -419,14 +427,18 @@
   box-shadow: 0 .5px 1.5px rgba(0, 0, 0, .12); transition: transform var(--selection);
 }
 .app[data-view="rooms"] .wsw .plate { transform: translateX(36px); }
-.app[data-view="calendar"] .wsw .plate { transform: translateX(72px); }
+.app[data-view="agents"] .wsw .plate { transform: translateX(72px); }
+.app[data-view="calendar"] .wsw .plate { transform: translateX(108px); }
 .wsw .seg { position: relative; width: 36px; height: 28px; display: grid; place-items: center; color: var(--ink2); transition: color var(--hover); }
 .wsw .seg > span { grid-area: 1 / 1; display: grid; place-items: center; transition: opacity var(--selection); }
 .wsw .seg .f { opacity: 0; }
 .app .wsw svg { width: 16px; height: 16px; }
-.app[data-view="docs"] .seg[data-at="sw:docs"], .app[data-view="rooms"] .seg[data-at="sw:rooms"], .app[data-view="calendar"] .seg[data-at="sw:calendar"] { color: var(--accent); }
-.app[data-view="docs"] .seg[data-at="sw:docs"] .f, .app[data-view="rooms"] .seg[data-at="sw:rooms"] .f, .app[data-view="calendar"] .seg[data-at="sw:calendar"] .f { opacity: 1; }
-.app[data-view="docs"] .seg[data-at="sw:docs"] .o, .app[data-view="rooms"] .seg[data-at="sw:rooms"] .o, .app[data-view="calendar"] .seg[data-at="sw:calendar"] .o { opacity: 0; }
+/* 피클's mark, a little larger than the symbols to match them by eye; chosen, its eyes stay black. */
+.app .wsw svg.ag { width: 17px; height: 17px; stroke-width: 1.5; }
+.app .wsw .ag .eye { fill: #000; stroke: none; }
+.app[data-view="docs"] .seg[data-at="sw:docs"], .app[data-view="rooms"] .seg[data-at="sw:rooms"], .app[data-view="agents"] .seg[data-at="sw:agents"], .app[data-view="calendar"] .seg[data-at="sw:calendar"] { color: var(--accent); }
+.app[data-view="docs"] .seg[data-at="sw:docs"] .f, .app[data-view="rooms"] .seg[data-at="sw:rooms"] .f, .app[data-view="agents"] .seg[data-at="sw:agents"] .f, .app[data-view="calendar"] .seg[data-at="sw:calendar"] .f { opacity: 1; }
+.app[data-view="docs"] .seg[data-at="sw:docs"] .o, .app[data-view="rooms"] .seg[data-at="sw:rooms"] .o, .app[data-view="agents"] .seg[data-at="sw:agents"] .o, .app[data-view="calendar"] .seg[data-at="sw:calendar"] .o { opacity: 0; }
 /* A room has postings not yet brought in: a dot at the icon's top right while another view is up. */
 .wsw .news { position: absolute; left: 24px; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: 0; transition: opacity var(--content); }
 .wsw .news.on { opacity: 1; }
@@ -434,7 +446,7 @@
 /* The library steps aside for the calendar: the sidebar slides out, the toolbar's own parts fade. */
 .app[data-view="calendar"] .sb { transform: translateX(-300px); opacity: 0; }
 .tb-lead, .tb-trail { transition: transform var(--panel), opacity var(--content); }
-.app[data-view="calendar"] .tb-lead, .app[data-view="calendar"] .tb-trail, .app[data-view="rooms"] .tb-trail { opacity: 0; }
+.app[data-view="calendar"] .tb-lead, .app[data-view="calendar"] .tb-trail, .app[data-view="rooms"] .tb-trail, .app[data-view="agents"] .tb-trail { opacity: 0; }
 
 /* CalendarScreen: comes in a little small and low and settles (calendarScreen transition). */
 .cal {
@@ -481,6 +493,13 @@
 .chip.urgent { color: #ff3b30; background: rgba(255, 59, 48, .14); }
 .chip.done { color: var(--ink2); background: rgba(0, 0, 0, .05); }
 .chip.done img { opacity: .6; }
+/* StageChip: a submitted posting's scheduled step, green; failed, grey and struck through. */
+.chip.stage { color: #28a745; background: rgba(52, 199, 89, .14); }
+.chip.stage.failed { color: var(--ink2); background: rgba(0, 0, 0, .05); }
+.chip.stage.failed .cn { text-decoration: line-through; }
+.chip.stage.failed img { opacity: .6; }
+.row.up.step em { font-style: normal; color: #28a745; }
+.row.up.step .dd { color: #28a745; }
 .app .chip svg { width: 10px; height: 10px; stroke-width: 2.6; }
 .chip.sel { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .cal-always .chip { flex: none; }
@@ -509,7 +528,7 @@
 .app .cp-back svg { width: 14px; height: 14px; stroke-width: 2; }
 
 /* 방 보기 (Rooms.swift). The sidebar: "방", 방 만들기, 방 들어가기, then the rooms with a red count of postings not opened. */
-.rsb .rhead { margin-top: 52px; padding: 14px 12px 0; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+.rsb .rhead, .asb .rhead { margin-top: 52px; padding: 14px 12px 0; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
 .sb .rsb .lensbox { margin-top: 0; padding-top: 6px; }
 .rname { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
 .rname .t { flex: 0 1 auto; }
@@ -556,7 +575,7 @@
 .rd { font-size: 11px; color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rrow .solid.take { height: 20px; padding: 0 8px; font-size: 11px; }
 .lcopy .rr, .lcopy .rd { color: var(--accent); }
-.lcopy .udot, .rrow.seen .udot { visibility: hidden; }
+.lcopy .udot, .rrow.seen .udot, .arec.seen .udot { visibility: hidden; }
 .lcopy .take { color: var(--ink); }
 /* 가져오기: the row turns green from the left with the news in its middle, then is wiped off from the left and leaves. */
 .brought {
@@ -565,10 +584,10 @@
   clip-path: inset(0 100% 0 0); visibility: hidden;
 }
 .app .brought svg { width: 17px; height: 17px; }
-.rrow.taking .brought { visibility: visible; clip-path: inset(0 0 0 0); transition: clip-path .45s ease-in-out; }
-.rrow.taking > .rlt, .rrow.taking > .rt { opacity: 0; transition: opacity var(--content); }
-.rrow.gone .brought { clip-path: inset(0 0 0 100%); transition: clip-path .45s ease-in-out; }
-.rrow.flat { display: none; }
+.rrow.taking .brought, .arec.taking .brought { visibility: visible; clip-path: inset(0 0 0 0); transition: clip-path .45s ease-in-out; }
+.rrow.taking > .rlt, .rrow.taking > .rt, .arec.taking > :not(.brought) { opacity: 0; transition: opacity var(--content); }
+.rrow.gone .brought, .arec.gone .brought { clip-path: inset(0 0 0 100%); transition: clip-path .45s ease-in-out; }
+.rrow.flat, .arec.flat { display: none; }
 .lcopy .brought { display: none; }
 /* MemberDots: first letters in small overlapping circles, the person's colour on a faint fill of it. */
 .mdots { display: inline-flex; }
@@ -582,12 +601,76 @@
 /* RoomPostingDetail without a saved page: where it is from, who put it there and its text, 640pt wide. */
 .rdet { flex: 1; min-width: 0; padding-top: 52px; overflow: hidden; }
 .rd-wrap { animation: appCapIn var(--content) both; }
-.rd-in { max-width: 640px; margin: 0 auto; padding: 40px; }
-.rd-host { margin: 0; font-size: 12px; color: var(--ink2); }
-.rd-in h3 { margin: 4px 0 0; font-size: 22px; font-weight: 600; line-height: 28px; letter-spacing: -.02em; }
-.rd-dl { margin: 6px 0 0; font-size: 12px; font-weight: 500; color: var(--ink2); }
-.rd-by { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; font-size: 12px; }
+.rd-by { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px 24px; border-bottom: 1px solid var(--hair); font-size: 12px; }
 .rd-by b { font-weight: 500; }
-.rd-in hr { margin: 20px 0; border: 0; border-top: 1px solid var(--hair); }
-.rd-text p { margin: 0; font-size: 13px; line-height: 23px; }
-.rd-foot { margin: 28px 0 0; font-size: 10px; color: var(--ink3); }
+.rd-by .rd-host { margin-left: auto; color: var(--ink2); }
+
+/* A posting's saved page (jobPage): drawn as a careers site, in the posting's own colour (--b). */
+.wp-frame { height: 100%; overflow: hidden; }
+.wp { --b: #0088ff; background: #fff; color: #191f28; font-size: 13px; letter-spacing: -.015em; }
+.wp-nav { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 40px; border-bottom: 1px solid #eef0f3; }
+.wp-logo { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; background: var(--b); color: #fff; font-size: 13px; font-weight: 800; }
+.wp-nav b { font-size: 15px; font-weight: 700; }
+.wp-tag { font-size: 15px; color: #8b95a1; font-weight: 500; }
+.wp-links { margin-left: auto; display: flex; gap: 22px; font-size: 13px; color: #4e5968; }
+.wp-links .on { color: var(--b); font-weight: 600; }
+.wp-hero { padding: 40px 40px 28px; background: linear-gradient(color-mix(in srgb, var(--b) 7%, #fff), #fff); }
+.wp-crumb { margin: 0; font-size: 12px; font-weight: 600; color: var(--b); }
+.wp-hero h1 { margin: 10px 0 0; font-size: 28px; line-height: 36px; font-weight: 700; letter-spacing: -.03em; }
+.wp-chips { display: flex; gap: 6px; margin-top: 16px; }
+.wp-chips span { padding: 5px 10px; border-radius: 999px; background: #f2f4f6; color: #4e5968; font-size: 12px; font-weight: 500; }
+.wp-body { display: flex; gap: 36px; padding: 8px 40px 40px; }
+.wp-main { flex: 1; min-width: 0; }
+.wp-intro { margin: 0 0 8px; font-size: 14px; line-height: 24px; color: #333d4b; }
+.wp-main h2 { margin: 26px 0 10px; font-size: 17px; font-weight: 700; }
+.wp-main ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+.wp-main li { position: relative; padding-left: 14px; font-size: 14px; line-height: 22px; color: #333d4b; }
+.wp-main li::before { content: ''; position: absolute; left: 2px; top: 10px; width: 4px; height: 4px; border-radius: 50%; background: var(--b); }
+.wp-steps { display: flex; gap: 8px; }
+.wp-steps span { flex: 1; display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 12px; background: #f9fafb; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.wp-steps i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--b); color: #fff; font-style: normal; font-size: 11px; }
+.wp-side { width: 220px; flex: none; align-self: flex-start; margin-top: 8px; padding: 20px; border: 1px solid #eef0f3; border-radius: 16px; }
+.wp-side dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; font-size: 13px; }
+.wp-side dt { color: #8b95a1; }
+.wp-side dd { margin: 0; font-weight: 600; text-align: right; }
+.wp-apply { display: grid; place-items: center; height: 44px; margin-top: 20px; border-radius: 12px; background: var(--b); color: #fff; font-size: 15px; font-weight: 700; }
+
+/* 에이전트 보기 (AgentInboxScreen.swift). The sidebar: "AI 에이전트" with its refresh button, 에이전트 추천함 추가, then
+   each inbox as a folder row with its count of recommendations not shown, its recommendations set in under it. */
+.asb .ahd { position: relative; }
+.add.tint { color: var(--accent); }
+.sb .asb .lensbox { margin-top: 0; padding-top: 6px; }
+.asb .rows { gap: 2px; }
+.ibx img { border-radius: 4px; }
+.ibx .chev { display: grid; color: var(--ink2); transform: rotate(90deg); }
+.app .ibx .chev svg { width: 11px; height: 11px; stroke-width: 2.2; }
+.lcopy .ibx { visibility: hidden; }
+.row.arec { position: relative; margin-left: 14px; padding-top: 7px; padding-bottom: 7px; }
+.arec .nm { flex: 1; min-width: 0; height: 34px; display: flex; flex-direction: column; justify-content: center; gap: 1px; }
+.arec .rc { position: relative; align-self: flex-start; }
+.arec .rl { font-size: 11px; font-weight: 400; color: var(--ink2); line-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lcopy .arec .rl { color: var(--accent); }
+.fav { width: 16px; height: 16px; border-radius: 4px; flex: none; display: grid; place-items: center; background: var(--c); color: var(--t); font-size: 10px; font-weight: 700; }
+.arec .own { display: grid; color: #34c759; }
+.app .arec .own svg { width: 13px; height: 13px; }
+.arec .brought { font-size: 13px; }
+.app .arec .brought svg { width: 15px; height: 15px; }
+
+/* The card in the middle column and the page read when the recommendation came in, where the rooms' columns stand. */
+.agents {
+  position: absolute; top: 0; bottom: 0; left: 282px; right: 0; z-index: 2; display: flex; background: #fff;
+  opacity: 0; visibility: hidden; transition: opacity var(--state), visibility 0s linear .28s;
+}
+.app[data-view="agents"] .agents { opacity: 1; visibility: visible; transition: opacity var(--state); }
+.acol { width: 300px; flex: none; padding-top: 52px; border-right: 1px solid var(--hair); overflow: hidden; }
+.apage { flex: 1; min-width: 0; padding-top: 52px; overflow: hidden; }
+.ac-in { padding: 16px 24px; }
+.ac-in h3 { margin: 0; font-size: 22px; font-weight: 600; line-height: 28px; letter-spacing: -.02em; }
+.ac-role { margin: 4px 0 0; font-size: 13px; color: var(--ink2); }
+.ac-meta { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; font-size: 13px; color: var(--ink2); }
+.ac-meta > span { display: flex; align-items: center; gap: 6px; }
+.ac-meta img { width: 16px; height: 16px; border-radius: 4px; }
+.app .ac-meta svg { width: 15px; height: 15px; }
+.ac-meta .ac-own { color: #34c759; }
+.ac-btns { display: flex; flex-direction: column; gap: 8px; margin-top: 20px; }
+.ac-btns .solid { height: 30px; font-size: 13px; }
