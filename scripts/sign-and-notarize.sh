@@ -18,12 +18,12 @@ bundle_id=io.github.moduggagi.folio
 # Sparkle reads updates from the latest release; the public key checks they were signed with SPARKLE_ED_PRIVATE_KEY.
 feed=https://github.com/MODUGGAGI/homebrew-folio/releases/latest/download/appcast.xml
 ed_public_key=4pTKp7+0XM6oULgZ9evC19nlYVt+BvMKqPXcjQJ8+KU=
-# TelemetryDeck app ids for anonymous usage events (not secrets: they only name where events go).
-# "Folio" counts real use and "Folio Dev" takes everything else. folio's mac/scripts/bundle.sh builds with the
-# Dev id; only a real release (no suffix in the version) gets the Folio id here, so a trial release
-# (1.2.0-test1) and a local build never count as real use.
-telemetry_app_id=81368791-0473-4E77-9403-10931CF07C3B
-[[ "$version" == *-* ]] && telemetry_app_id=CA439BA5-E092-4C7B-B4C8-5AF41116A662
+# Anonymous usage events go to one PostHog project (folio's TELEMETRY.md). folio's mac/scripts/bundle.sh writes
+# the project key (not a secret: it can only send events) and marks every build `development`; only a real
+# release (no suffix in the version) is marked `production` here, so a trial release (1.2.0-test1) and a local
+# build never count as real use.
+telemetry_environment=production
+[[ "$version" == *-* ]] && telemetry_environment=development
 tmp="${RUNNER_TEMP:-$(mktemp -d)}"
 
 plist="$app/Contents/Info.plist"
@@ -34,11 +34,11 @@ plist="$app/Contents/Info.plist"
     -c "Add :SUPublicEDKey string $ed_public_key" \
     -c "Add :SUEnableAutomaticChecks bool true" \
     -c "Add :SUAutomaticallyUpdate bool true" "$plist"
-# Delete first: a tag from before bundle.sh wrote the id has none. FolioTelemetryTestMode is from the
-# first version of this, which told test events apart by a flag instead of by app.
+# The TelemetryDeck keys are from before PostHog; a tag from then still carries them.
 /usr/libexec/PlistBuddy -c "Delete :FolioTelemetryAppID" "$plist" 2>/dev/null || true
 /usr/libexec/PlistBuddy -c "Delete :FolioTelemetryTestMode" "$plist" 2>/dev/null || true
-/usr/libexec/PlistBuddy -c "Add :FolioTelemetryAppID string $telemetry_app_id" "$plist"
+/usr/libexec/PlistBuddy -c "Delete :FolioPostHogEnvironment" "$plist" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Add :FolioPostHogEnvironment string $telemetry_environment" "$plist"
 # The friends' rooms server. The anon (publishable) key is meant to ship in apps (the server's row-level security
 # guards the data); it is a secret here only so no repository holds it. Delete first: a local bundle.sh may add them.
 /usr/libexec/PlistBuddy -c "Delete :FolioSupabaseURL" "$plist" 2>/dev/null || true
