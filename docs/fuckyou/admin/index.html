@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src https://mbzmekqpfvbkrnmmutux.supabase.co; form-action 'none'; base-uri 'none'; frame-ancestors 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Folio 관리자</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #f5f5f7; --card: #ffffff; --fg: #1d1d1f; --muted: #6e6e73; --line: #d9d9de;
+    --accent: #3478f6; --danger: #c62828; --ok: #1b6b2f; --error: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1e; --card: #2c2c2e; --fg: #f2f2f7; --muted: #aeaeb5; --line: #48484c;
+      --accent: #0a84ff; --danger: #ff5f57; --ok: #7ddc8f; --error: #ff8a80;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 -apple-system, BlinkMacSystemFont, sans-serif; word-break: keep-all; }
+  main { max-width: 520px; margin: 48px auto; padding: 0 20px; }
+  h1 { font-size: 22px; margin: 0 0 20px; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 16px; }
+  label { display: block; font-size: 14px; color: var(--muted); margin: 12px 0 6px; }
+  input, select { width: 100%; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 11px 16px; margin-top: 16px; width: 100%; cursor: pointer; color: #fff; background: var(--accent); }
+  button.danger { background: var(--danger); }
+  button.resume { background: var(--ok); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .status { font-size: 20px; font-weight: 700; }
+  .status.on { color: var(--ok); }
+  .status.off { color: var(--danger); }
+  .muted { color: var(--muted); font-size: 14px; }
+  .message { min-height: 1.5em; margin: 12px 0 0; font-size: 14px; }
+  .message.error { color: var(--error); }
+  .message.ok { color: var(--ok); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Folio 관리자</h1>
+
+  <form id="login" class="card" autocomplete="off">
+    <h2>비밀번호</h2>
+    <input id="password" type="password" autocomplete="current-password" required aria-label="비밀번호">
+    <button type="submit">들어가기</button>
+    <p id="login-message" class="message" aria-live="polite"></p>
+  </form>
+
+  <div id="panel" hidden>
+    <section class="card">
+      <h2>AI 리포트 상태</h2>
+      <p id="status" class="status"></p>
+      <p class="muted">정지하면 앱에서 분석을 눌러도 AI를 부르지 않고 바로 실패로 보여요. 횟수는 줄지 않아요.</p>
+      <button id="toggle" type="button"></button>
+    </section>
+
+    <form id="model-form" class="card">
+      <h2>AI 모델</h2>
+      <label for="provider">회사</label>
+      <select id="provider">
+        <option value="openai">OpenAI</option>
+        <option value="zai">Z.ai</option>
+      </select>
+      <label for="model">모델 이름</label>
+      <input id="model" list="model-list" maxlength="100" required spellcheck="false">
+      <datalist id="model-list"></datalist>
+      <label for="effort">추론 강도</label>
+      <select id="effort">
+        <option>none</option><option>minimal</option><option>low</option><option>medium</option>
+        <option>high</option><option>xhigh</option><option>max</option>
+      </select>
+      <button type="submit">모델 바꾸기</button>
+      <p class="muted">바꾸면 다음 분석부터 바로 이 모델을 써요.</p>
+    </form>
+
+    <p id="message" class="message" aria-live="polite"></p>
+    <p id="updated" class="muted"></p>
+  </div>
+</main>
+<script>
+  // 주소를 바꾸면 위 Content-Security-Policy의 connect-src도 같은 출처로 바꾼다.
+  const ENDPOINT = "https://mbzmekqpfvbkrnmmutux.supabase.co/functions/v1/ai-report-admin";
+  const MODELS = { openai: ["gpt-5.5"], zai: ["glm-5.3"] };
+  // 비밀번호는 이 탭의 메모리에만 둔다. 새로고침하면 다시 묻는다.
+  let password = "";
+  let current = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  function say(element, text, kind) {
+    element.textContent = text;
+    element.className = "message" + (kind ? " " + kind : "");
+  }
+
+  async function call(body) {
+    const response = await fetch(ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password, ...body }),
+      signal: AbortSignal.timeout(15000),
+    });
+    const data = await response.json().catch(() => ({}));
+    return { status: response.status, data };
+  }
+
+  function fillModels(provider) {
+    const list = $("model-list");
+    list.replaceChildren(...(MODELS[provider] ?? []).map((name) => {
+      const option = document.createElement("option");
+      option.value = name;
+      return option;
+    }));
+  }
+
+  function show(settings) {
+    current = settings;
+    const on = settings.enabled !== false;
+    $("status").textContent = on ? "켜짐: 리포트를 만들고 있어요" : "정지됨: 리포트를 만들지 않아요";
+    $("status").className = "status " + (on ? "on" : "off");
+    $("toggle").textContent = on ? "AI 리포트 비상 정지" : "AI 리포트 다시 켜기";
+    $("toggle").className = on ? "danger" : "resume";
+    $("provider").value = settings.provider;
+    fillModels(settings.provider);
+    $("model").value = settings.model;
+    $("effort").value = settings.effort;
+    $("updated").textContent = "마지막 변경: " + new Date(settings.updated_at).toLocaleString("ko-KR");
+  }
+
+  $("login").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    password = $("password").value;
+    const button = event.submitter;
+    button.disabled = true;
+    say($("login-message"), "확인하고 있어요.");
+    try {
+      const { status, data } = await call({ action: "get" });
+      if (status === 200 && data.settings) {
+        $("password").value = "";
+        $("login").hidden = true;
+        $("panel").hidden = false;
+        show(data.settings);
+      } else {
+        password = "";
+        say($("login-message"), status === 401 ? "비밀번호가 맞지 않아요." : "서버에서 설정을 읽지 못했어요.", "error");
+      }
+    } catch {
+      password = "";
+      say($("login-message"), "서버에 연결하지 못했어요.", "error");
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  async function change(body, doneText, button) {
+    button.disabled = true;
+    say($("message"), "바꾸고 있어요.");
+    try {
+      const { status, data } = await call({ action: "set", ...body });
+      if (status === 200 && data.settings) {
+        show(data.settings);
+        say($("message"), doneText, "ok");
+      } else if (status === 401) {
+        say($("message"), "비밀번호가 바뀌었어요. 새로고침하고 다시 들어와 주세요.", "error");
+      } else {
+        say($("message"), "바꾸지 못했어요. 값을 확인해 주세요.", "error");
+      }
+    } catch {
+      say($("message"), "서버에 연결하지 못했어요. 바뀌었는지 새로고침해서 확인해 주세요.", "error");
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  $("toggle").addEventListener("click", (event) => {
+    const turnOff = current.enabled !== false;
+    if (turnOff && !confirm("모든 사용자의 AI 리포트를 지금 멈출까요?")) return;
+    change({ enabled: !turnOff }, turnOff ? "AI 리포트를 멈췄어요." : "AI 리포트를 다시 켰어요.", event.currentTarget);
+  });
+
+  $("provider").addEventListener("change", () => {
+    const provider = $("provider").value;
+    fillModels(provider);
+    $("model").value = MODELS[provider]?.[0] ?? "";
+  });
+
+  $("model-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const body = { provider: $("provider").value, model: $("model").value.trim(), effort: $("effort").value };
+    if (!confirm(body.provider + " / " + body.model + " / " + body.effort + " 로 바꿀까요?")) return;
+    change(body, "모델을 바꿨어요. 다음 분석부터 써요.", event.submitter);
+  });
+</script>
+</body>
+</html>
