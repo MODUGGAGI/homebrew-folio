@@ -246,3 +246,13 @@ if (relList) {
     });
   });
 })();
+
+/* GoatCounter counts a page view's source (ref, utm_source, referring site) but sends click events
+   without one, so the dmg and brew clicks could not be split by where the visitor came from. */
+(() => {
+  const params = new URLSearchParams(location.search);
+  const outside = document.referrer && new URL(document.referrer).host !== location.host ? document.referrer : '';
+  const source = params.get('ref') || params.get('utm_source') || outside;
+  if (!source) return;
+  document.querySelectorAll('[data-goatcounter-click]').forEach((el) => { el.dataset.goatcounterReferrer = source; });
+})();
