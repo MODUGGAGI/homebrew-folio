@@ -11,7 +11,8 @@
   body { display: grid; place-items: center; font: 13px -apple-system, BlinkMacSystemFont, sans-serif; }
 </style>
 <!-- Folio 앱이 친구 방을 처음 만들거나 들어갈 때 이 페이지를 띄워 Cloudflare Turnstile 답을 받는다(MODUGGAGI/folio#82).
-     답은 앱의 WKWebView로만 넘기고, 앱이 Supabase 익명 로그인에 싣는다. -->
+     답은 앱의 웹뷰로만 넘기고, 앱이 Supabase 익명 로그인에 싣는다. Mac은 WKWebView의 "captcha" 처리기로,
+     Windows(Tauri, WebView2)는 이 페이지 주소에 ?answer=나 ?error=를 붙인 이동으로 받는다. 앱이 그 이동을 막고 값을 읽는다. -->
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=folioCaptcha&render=explicit" async defer></script>
 </head>
 <body>
@@ -21,11 +22,18 @@
   // 로컬에서 시험할 때는 항상 통과하는 시험 키 "1x00000000000000000000AA"로 바꿔 쓴다.
   const SITE_KEY = "0x4AAAAAAGcJ8aNCOzdkEEZP";
 
-  // 앱(WKWebView)의 "captcha" 처리기로 보낸다. 브라우저로 열면 콘솔에만 남는다.
+  // Mac 앱(WKWebView)은 "captcha" 처리기로, Windows 앱(WebView2)은 이 페이지로의 이동으로 받는다.
+  // 브라우저로 열면 콘솔에만 남는다.
   function send(message) {
     const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.captcha;
-    if (handler) handler.postMessage(message);
-    else console.log("captcha", message);
+    if (handler) return handler.postMessage(message);
+    if (window.chrome && window.chrome.webview) {
+      const answer = new URL(location.pathname, location.origin);
+      if (message.token) answer.searchParams.set("answer", message.token);
+      else answer.searchParams.set("error", message.error);
+      return location.replace(answer.href);
+    }
+    console.log("captcha", message);
   }
 
   function folioCaptcha() {
