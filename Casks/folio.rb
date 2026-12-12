@@ -1,6 +1,6 @@
 cask "folio" do
-  version "2.0.8"
-  sha256 "a4c6f39ddbdeacc3170d0ef1f0394b86210dd1ecc7b0beb0948c02bb1c4d6a6e"
+  version "2.1.0"
+  sha256 "64109afb696f0313e37f9a8f7ae6866654a007027472f94bcfc94765ffb8b29d"
 
   url "https://github.com/MODUGGAGI/homebrew-folio/releases/download/v#{version}/Folio.zip"
   name "Folio"
