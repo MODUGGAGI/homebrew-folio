@@ -1,0 +1,94 @@
+name: release-notes-slack
+
+# Sends a new release's notes to the Slack channel behind SLACK_WEBHOOK_URL.
+# The notes come from ReleaseNotes.swift at the release's tag in MODUGGAGI/folio, the same text the app shows.
+#
+# release.yml publishes with GITHUB_TOKEN, and a release made that way starts no `release` event, so this follows
+# the release workflow's runs instead. A test run (publish off) makes no release and stops at the first step.
+# By hand: Actions, release-notes-slack, Run workflow, with a tag like v2.1.0.
+#
+# This repository's logs are public and the notes are not, so no step prints them, and the release body stays as is.
+on:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to send, like v2.1.0
+        required: true
+
+permissions: {}
+concurrency: release-notes-slack
+
+jobs:
+  notify:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Find the release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+          RUN_STARTED: ${{ github.event.workflow_run.run_started_at }}
+          RUN_UPDATED: ${{ github.event.workflow_run.updated_at }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            tag="$INPUT_TAG"
+            [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Bad tag: $tag" >&2; exit 1; }
+          else
+            # The release this run published: published while the run went. (created_at is the commit's date, not the release's.)
+            tag="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=10" \
+              | jq -r --arg since "$RUN_STARTED" --arg until "$RUN_UPDATED" '[.[] | select((.draft | not) and .published_at != null and .published_at >= $since and .published_at <= $until)] | sort_by(.published_at) | last | .tag_name // empty')"
+            if [ -z "$tag" ]; then
+              echo "This release run published no release."
+              exit 0
+            fi
+            if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Not a full release, skipped: $tag"
+              exit 0
+            fi
+          fi
+          url="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq .html_url)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Release: $tag"
+
+      - if: steps.release.outputs.tag != ''
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      # Only the one file, read as text. folio's code never runs here.
+      - if: steps.release.outputs.tag != ''
+        uses: actions/checkout@v5
+        with:
+          repository: MODUGGAGI/folio
+          ref: refs/tags/${{ steps.release.outputs.tag }}
+          ssh-key: ${{ secrets.FOLIO_DEPLOY_KEY }}
+          persist-credentials: false
+          path: folio
+          sparse-checkout: |
+            mac/Sources/Folio/App/ReleaseNotes.swift
+            Sources/Folio/App/ReleaseNotes.swift
+          sparse-checkout-cone-mode: false
+
+      - name: Send to Slack
+        if: steps.release.outputs.tag != ''
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          TAG: ${{ steps.release.outputs.tag }}
+          URL: ${{ steps.release.outputs.url }}
+        run: |
+          [ -n "$SLACK_WEBHOOK_URL" ] || { echo "SLACK_WEBHOOK_URL is not set" >&2; exit 1; }
+          # folio keeps its Mac app in mac/ from MODUGGAGI/folio#52 on; earlier tags have it at the top.
+          notes=folio/mac/Sources/Folio/App/ReleaseNotes.swift
+          [ -f "$notes" ] || notes=folio/Sources/Folio/App/ReleaseNotes.swift
+          python3 -I scripts/release-notes-slack.py "$notes" "${TAG#v}" "$URL" "$RUNNER_TEMP/slack.json"
+          curl -fsS --retry 2 -o /dev/null -H 'Content-Type: application/json' \
+            --data-binary "@$RUNNER_TEMP/slack.json" "$SLACK_WEBHOOK_URL"
+          echo "Sent the notes for $TAG"
