@@ -63,8 +63,35 @@
     body: JSON.stringify({ api_key: POSTHOG_KEY, event, distinct_id: visitor, properties: { ...common, ...properties } }),
   }).catch(() => {}); // Counting must never break the page.
 
+  // Time on page counts only while the tab is in front. Browsers may never fire an unload, so $pageleave goes out
+  // each time the page leaves sight; one visit can send several, and the largest seconds_on_page is the whole visit.
+  let visibleSince = document.visibilityState === 'visible' ? performance.now() : null;
+  let visibleMs = 0;
+  let sentSinceVisible = false;
+  let maxScroll = 0;
+  let downloaded = false;
+  const readScroll = () => {
+    const height = document.documentElement.scrollHeight;
+    const percent = height ? Math.min(100, Math.round(((scrollY + innerHeight) / height) * 100)) : 100;
+    if (percent > maxScroll) maxScroll = percent;
+  };
+  const leave = () => {
+    if (visibleSince !== null) { visibleMs += performance.now() - visibleSince; visibleSince = null; }
+    if (sentSinceVisible) return; // visibilitychange and pagehide can both fire for one leave
+    sentSinceVisible = true;
+    send('$pageleave', { seconds_on_page: Math.round(visibleMs / 1000), max_scroll_percent: maxScroll, downloaded });
+  };
+
   send('$pageview');
+  readScroll();
+  addEventListener('scroll', readScroll, { passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { visibleSince = performance.now(); sentSinceVisible = false; }
+    else leave();
+  });
+  addEventListener('pagehide', leave);
   buttons.forEach((el) => el.addEventListener('click', () => {
+    downloaded = true;
     send('landing_download_clicked', { button: el.dataset.goatcounterClick });
   }));
 })();
