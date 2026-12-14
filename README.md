@@ -8,7 +8,7 @@ brew trust moduggagi/folio
 brew install --cask folio
 ```
 
-직접 받기: [Folio.zip](https://github.com/MODUGGAGI/homebrew-folio/releases/latest/download/Folio.zip)
+직접 받기: [Folio.zip](https://github.com/MODUGGAGI/homebrew-folio/releases/latest/download/Folio.zip), Windows는 [Folio-Setup.exe](https://github.com/MODUGGAGI/homebrew-folio/releases/latest/download/Folio-Setup.exe)
 
 ## 릴리스
 
