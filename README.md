@@ -8,7 +8,7 @@ brew trust moduggagi/folio
 brew install --cask folio
 ```
 
-직접 받기: [Folio.zip](https://github.com/MODUGGAGI/homebrew-folio/releases/latest/download/Folio.zip)
+직접 받기: [Folio.zip](https://github.com/MODUGGAGI/homebrew-folio/releases/latest/download/Folio.zip), Windows는 [Folio-Setup.exe](https://github.com/MODUGGAGI/homebrew-folio/releases/download/windows-latest/Folio-Setup.exe)
 
 ## 릴리스
 
@@ -22,7 +22,9 @@ PR을 올리면 `check` workflow가 릴리스 스크립트의 문법과 appcast,
 
 사용 기록은 PostHog 프로젝트 하나로 갑니다. 서명 스크립트는 접미사 없는 정식 릴리스에만 `FolioPostHogEnvironment`를 `production`으로 넣고, 시험 릴리스(`1.2.0-test1`)에는 `development`를 넣습니다. 랜딩 페이지의 방문 측정(GoatCounter)을 포함한 구조와 시험 방법은 `MODUGGAGI/folio`의 `TELEMETRY.md`에 있습니다.
 
-비밀값: `FOLIO_DEPLOY_KEY`, `DEVELOPER_ID_P12`, `DEVELOPER_ID_P12_PASSWORD`, `ASC_KEY_P8`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `SPARKLE_ED_PRIVATE_KEY`.
+Windows 앱은 버전과 릴리스를 따로 씁니다. `MODUGGAGI/folio`의 `windows/scripts/release.ps1 1.0.0`이 `windows-v1.0.0` 태그를 올리고 `release-windows` workflow를 시작합니다. 버전 릴리스(`windows-v1.0.0`)는 latest로 표시하지 않고, `windows-latest` 릴리스가 최신 설치 파일과 업데이트 피드(`latest.json`)를 고정 주소로 둡니다. 자세한 것은 `MODUGGAGI/folio`의 `docs/releasing/windows-release.md`에 있습니다.
+
+비밀값: `FOLIO_DEPLOY_KEY`, `DEVELOPER_ID_P12`, `DEVELOPER_ID_P12_PASSWORD`, `ASC_KEY_P8`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `SPARKLE_ED_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. 변수: `TAURI_UPDATER_PUBKEY`.
 
 ## 랜딩 페이지
 

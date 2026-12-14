@@ -1,0 +1,138 @@
+name: release-windows
+
+# The Windows app has its own version, tags and releases, apart from the Mac's `release`. Started by
+# windows/scripts/release.ps1 in MODUGGAGI/folio, or by hand from the Actions tab. (docs: folio's
+# docs/releasing/windows-release.md)
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: folio tag to release, like windows-v1.0.0
+        required: true
+      publish:
+        description: Upload the GitHub Release and move the update feed
+        type: boolean
+        default: true
+      notes:
+        description: What changed, shown when the app asks to update
+        required: false
+
+permissions: {}
+concurrency: release-windows
+
+env:
+  TAG: ${{ inputs.tag }}
+
+jobs:
+  # Runs folio's own build code, so it never sees the update signing key.
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check tag
+        run: |
+          [[ "$TAG" =~ ^windows-v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "Bad tag: $TAG" >&2; exit 1; }
+      - uses: actions/checkout@v5
+        with:
+          repository: MODUGGAGI/folio
+          ref: refs/tags/${{ inputs.tag }}
+          ssh-key: ${{ secrets.FOLIO_DEPLOY_KEY }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.95.0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      # The version is the tag's, and its number without a suffix must be the one in tauri.conf.json. The update feed's
+      # public key is this repository's variable. Only a published release without a suffix counts in PostHog as
+      # production, as for the Mac.
+      - name: Build the installer
+        working-directory: windows
+        env:
+          FOLIO_SUPABASE_URL: ${{ secrets.FOLIO_SUPABASE_URL }}
+          FOLIO_SUPABASE_ANON_KEY: ${{ secrets.FOLIO_SUPABASE_ANON_KEY }}
+          PUBLISH: ${{ inputs.publish }}
+          PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+        run: |
+          [ -n "$PUBKEY" ] || { echo "TAURI_UPDATER_PUBKEY is not set" >&2; exit 1; }
+          version="${TAG#windows-v}"
+          FOLIO_POSTHOG_ENVIRONMENT=development
+          [[ "$PUBLISH" == "true" && "$version" != *-* ]] && FOLIO_POSTHOG_ENVIRONMENT=production
+          export FOLIO_POSTHOG_ENVIRONMENT
+          npm ci
+          node -e '
+            const fs = require("fs");
+            const version = process.env.TAG.replace(/^windows-v/, "");
+            const base = JSON.parse(fs.readFileSync("src-tauri/tauri.conf.json", "utf8")).version;
+            if (version.split("-")[0] !== base) {
+              console.error(`The tag says ${version} but windows/src-tauri/tauri.conf.json says ${base}`);
+              process.exit(1);
+            }
+            const c = JSON.parse(fs.readFileSync("src-tauri/tauri.release.conf.json", "utf8"));
+            c.version = version;
+            c.plugins.updater.pubkey = process.env.PUBKEY;
+            fs.writeFileSync("src-tauri/tauri.ci.conf.json", JSON.stringify(c, null, 2));
+          '
+          npx tauri build --config src-tauri/tauri.ci.conf.json
+      - run: cp .build/cargo/release/bundle/nsis/Folio_*_x64-setup.exe Folio-Setup.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-unsigned
+          path: Folio-Setup.exe
+          retention-days: 1
+
+  # Runs only this repository's code and Tauri's signer, never folio's: signs the installer for the updater, writes the
+  # feed the app reads, and publishes. Each version gets its own release (windows-v1.0.0, never marked latest, so the
+  # Mac's latest release and its links stay); the release windows-latest always holds the newest installer and feed at
+  # fixed addresses for the app and the landing page.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-unsigned
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Sign the update
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          # The same CLI version as folio's windows/package.json.
+          npx --yes @tauri-apps/cli@2.12.4 signer sign Folio-Setup.exe
+          scripts/write-windows-feed.sh "${TAG#windows-v}" "$(cat Folio-Setup.exe.sig)" "$NOTES" > latest.json
+          cat latest.json
+      # Lets a test run (publish off) be downloaded and installed on a PC.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-signed
+          path: |
+            Folio-Setup.exe
+            latest.json
+          retention-days: 3
+      - name: Publish
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          version="${TAG#windows-v}"
+          gh release create "$TAG" Folio-Setup.exe latest.json --latest=false --title "Folio for Windows $version" \
+            --notes "${NOTES:-앱이 자동으로 업데이트합니다.}"
+          gh release view windows-latest >/dev/null 2>&1 \
+            || gh release create windows-latest --prerelease --latest=false --title "Folio for Windows (최신)" \
+              --notes "Windows 앱의 최신 설치 파일과 업데이트 정보입니다. 버전별 내역은 windows-v로 시작하는 릴리스에 있습니다."
+          gh release upload windows-latest Folio-Setup.exe latest.json --clobber
