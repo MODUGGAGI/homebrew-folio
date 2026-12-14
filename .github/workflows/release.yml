@@ -53,6 +53,69 @@ jobs:
           path: Folio-unsigned.zip
           retention-days: 1
 
+  # The Windows app (folio's windows/, from MODUGGAGI/folio#52 on): runs folio's own build code like `build`, so it
+  # never sees the update signing key. Tags without windows/ build nothing here.
+  windows-build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    outputs:
+      built: ${{ steps.installer.outputs.built }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: MODUGGAGI/folio
+          ref: refs/tags/${{ inputs.tag }}
+          ssh-key: ${{ secrets.FOLIO_DEPLOY_KEY }}
+          persist-credentials: false
+      - id: app
+        run: echo "present=$([ -d windows ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - if: steps.app.outputs.present == 'true'
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.95.0
+      - if: steps.app.outputs.present == 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      # The version is the tag's; the update feed's public key is this repository's variable
+      # (docs: folio's docs/releasing/windows-release.md). Only a published release without a suffix counts in
+      # PostHog as production, as for the Mac.
+      - name: Build the installer
+        if: steps.app.outputs.present == 'true'
+        working-directory: windows
+        env:
+          FOLIO_SUPABASE_URL: ${{ secrets.FOLIO_SUPABASE_URL }}
+          FOLIO_SUPABASE_ANON_KEY: ${{ secrets.FOLIO_SUPABASE_ANON_KEY }}
+          FOLIO_POSTHOG_ENVIRONMENT: ${{ inputs.publish && !contains(inputs.tag, '-') && 'production' || 'development' }}
+          PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+        run: |
+          [ -n "$PUBKEY" ] || { echo "TAURI_UPDATER_PUBKEY is not set" >&2; exit 1; }
+          npm ci
+          node -e '
+            const fs = require("fs");
+            const c = JSON.parse(fs.readFileSync("src-tauri/tauri.release.conf.json", "utf8"));
+            c.version = process.env.TAG.slice(1);
+            c.plugins.updater.pubkey = process.env.PUBKEY;
+            fs.writeFileSync("src-tauri/tauri.ci.conf.json", JSON.stringify(c, null, 2));
+          '
+          npx tauri build --config src-tauri/tauri.ci.conf.json
+      - id: installer
+        run: |
+          if [ "${{ steps.app.outputs.present }}" != "true" ]; then echo "built=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          cp .build/cargo/release/bundle/nsis/Folio_*_x64-setup.exe Folio-Setup.exe
+          echo "built=true" >> "$GITHUB_OUTPUT"
+      - if: steps.installer.outputs.built == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-unsigned
+          path: Folio-Setup.exe
+          retention-days: 1
+
   # Runs only this repository's code, never folio's.
   sign:
     needs: build
@@ -110,3 +173,42 @@ jobs:
           git add Casks/folio.rb
           git commit -m "chore(cask): folio $version로 갱신"
           git push
+
+  # Runs only this repository's code and Tauri's signer, never folio's: signs the installer for the updater, writes the
+  # feed the app reads (folio-windows.json) and adds both to the release `sign` made.
+  windows-publish:
+    needs: [sign, windows-build]
+    if: needs.windows-build.outputs.built == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-unsigned
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Sign the update
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          # The same CLI version as folio's windows/package.json.
+          npx --yes @tauri-apps/cli@2.12.4 signer sign Folio-Setup.exe
+          scripts/write-windows-feed.sh "${TAG#v}" "$(cat Folio-Setup.exe.sig)" > folio-windows.json
+          cat folio-windows.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-signed
+          path: |
+            Folio-Setup.exe
+            folio-windows.json
+          retention-days: 3
+      - name: Add to the release
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" Folio-Setup.exe folio-windows.json --repo "$GITHUB_REPOSITORY"
