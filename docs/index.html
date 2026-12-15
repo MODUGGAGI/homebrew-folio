@@ -20,8 +20,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script>if (/Windows/.test(navigator.userAgent)) document.documentElement.classList.add("os-windows");</script>
 <script>try { if (localStorage.getItem("folio-theme") === "dark") { document.documentElement.dataset.theme = "dark"; document.querySelector('meta[name="theme-color"]').content = "#05070F"; } } catch (e) {}</script>
+<script>try { if (sessionStorage.getItem("folio-cta")) { sessionStorage.removeItem("folio-cta"); document.documentElement.classList.add("cta-hold"); } } catch (e) {}</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261215a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261215g">
 <link rel="stylesheet" href="assets/css/app-demo.css?v=20261203a">
 </head>
 <body>
@@ -225,9 +226,9 @@
   <h2 class="section-title" id="install-title" data-rise>Folio 다운로드</h2>
   <div class="lens-tabs install-tabs" role="tablist" aria-label="설치 방법">
     <span class="lens" aria-hidden="true"></span>
-    <button type="button" role="tab" id="tab-zip" aria-controls="pane-zip" aria-selected="true">직접 다운로드</button>
+    <button type="button" role="tab" id="tab-zip" aria-controls="pane-zip" aria-selected="true">Mac 다운로드</button>
+    <button type="button" role="tab" id="tab-win" aria-controls="pane-win" aria-selected="false" tabindex="-1">Windows 다운로드</button>
     <button type="button" role="tab" id="tab-brew" aria-controls="pane-brew" aria-selected="false" tabindex="-1">Homebrew</button>
-    <button type="button" role="tab" id="tab-win" aria-controls="pane-win" aria-selected="false" tabindex="-1">Windows</button>
   </div>
   <div class="pane" id="pane-zip" role="tabpanel" aria-labelledby="tab-zip">
     <ol class="steps">
@@ -235,6 +236,7 @@
       <li><h3>응용 프로그램으로 옮기기</h3><p>Folio.dmg를 열고<br>창 안의 Folio를 응용 프로그램 폴더로 끌어다 놓아요.</p></li>
       <li><h3>Folio 열기</h3><p>Apple 공증을 마친 앱이라 바로 열려요.<br>처음 열 때 묻는 창이 뜨면 열기를 누르세요.<br>그다음 업데이트는 앱이 알아서 해요.</p></li>
     </ol>
+    <p class="req">macOS 15 이상, Apple Silicon과 Intel 모두 지원.</p>
   </div>
   <div class="pane" id="pane-brew" role="tabpanel" aria-labelledby="tab-brew" hidden>
     <ol class="steps">
@@ -257,6 +259,7 @@
       </li>
       <li><h3>Folio 열기</h3><p>응용 프로그램 폴더에서 Folio를 열어요.<br>새 버전이 나오면 앱이 알아서 알려 주고 업데이트해요.</p></li>
     </ol>
+    <p class="req">macOS 15 이상, Apple Silicon과 Intel 모두 지원.</p>
   </div>
   <div class="pane" id="pane-win" role="tabpanel" aria-labelledby="tab-win" hidden>
     <ol class="steps">
@@ -264,8 +267,8 @@
       <li><h3>설치하기</h3><p>Folio-Setup.exe를 열어요.<br>'Windows의 PC 보호' 창이 뜨면<br>추가 정보를 누른 뒤 실행을 눌러요.</p></li>
       <li><h3>Folio 열기</h3><p>설치가 끝나면 시작 메뉴에서 Folio를 열어요.<br>그다음 업데이트는 앱이 알아서 해요.</p></li>
     </ol>
+    <p class="req">Windows 10, 11(64비트).</p>
   </div>
-  <p class="req">macOS 15 이상, Apple Silicon과 Intel 모두 지원.<br>Windows 10, 11(64비트).</p>
 </section>
 
 <section class="faq" id="faq" aria-labelledby="faq-title">
@@ -351,7 +354,7 @@
   </ul>
 </footer>
 
-<script src="assets/js/main.js?v=20261214a"></script>
+<script src="assets/js/main.js?v=20261215b"></script>
 <script src="assets/js/app-demo.js?v=20261203i"></script>
 <!-- Visits and clicks on [data-goatcounter-click], with no cookies. GoatCounter skips local previews; PostHog marks them development. -->
 <script src="assets/js/usage.js?v=20261213b"></script>

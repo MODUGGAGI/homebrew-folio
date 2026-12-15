@@ -3,32 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src 'self'; script-src 'sha256-wJFkeuvguIPIVpMYEZlDR+jMHiZqvhCoGLFacl3wrtQ=' 'sha256-dZB0FuAIYJA4y+uNijdAgDsWgQXo8wflzG2TSkU6tg8='">
 <meta name="referrer" content="no-referrer">
-<meta name="color-scheme" content="light dark">
 <title>Folio 개인정보 처리방침</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="../assets/favicon.png?v=3" type="image/png">
 <!-- Microsoft Store 제출에 쓰는 개인정보 처리방침. 앱이 보내는 것을 바꾸면 이 페이지도 고친다
-     (folio의 TELEMETRY.md, supabase/docs/). 외부 요청이 없는 정적 페이지다. -->
+     (folio의 TELEMETRY.md, supabase/docs/). 랜딩과 같은 CSS와 Pretendard 글꼴(jsDelivr) 말고는 외부 요청이 없다. -->
+<script>try { if (localStorage.getItem("folio-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../assets/css/style.css?v=20261215g">
 <style>
-  :root { --bg: #ffffff; --fg: #1d1d1f; --muted: #555559; --line: #d2d2d7; --accent: #0058c7; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #1c1c1e; --fg: #f2f2f7; --muted: #b8b8bf; --line: #48484a; --accent: #4c9dff; }
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-  main { max-width: 680px; margin: 0 auto; padding: 32px 18px 64px; }
-  h1 { font-size: 1.6rem; margin: 0 0 6px; }
-  h2 { font-size: 1.15rem; margin: 36px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
-  p, ul { margin: 0 0 12px; }
-  ul { padding-left: 1.2em; }
-  li { margin: 4px 0; }
-  .muted { color: var(--muted); }
-  a { color: var(--accent); }
+  .policy { max-width: 720px; margin: 0 auto; padding: 40px var(--gutter) 0; }
+  .policy h1 { font-size: clamp(30px, 3vw + 16px, 40px); line-height: 1.25; letter-spacing: -.02em; margin: 0 0 8px; }
+  .policy h2 { font-size: 20px; letter-spacing: -.01em; margin: 44px 0 10px; padding-top: 22px; border-top: 1px solid var(--line); }
+  .policy p, .policy ul { margin: 0 0 12px; }
+  .policy ul { padding-left: 1.2em; }
+  .policy li { margin: 6px 0; }
+  .policy .muted { color: var(--muted); }
+  .policy .muted:first-of-type { margin-bottom: 32px; }
+  /* As wide as the landing's theme toggle and FAQ (56 + 20 + 28), so 다운로드 sits in the same place on both pages. */
+  .close { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 104px; }
+  .close svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  /* Opening (this page is new): the landing blurs out, this page rises into focus. Closing is in style.css. */
+  @keyframes blurOut { to { opacity: 0; filter: blur(14px); } }
+  @keyframes blurUp { from { opacity: 0; filter: blur(14px); transform: translateY(24px); } }
+  :root:active-view-transition-type(page)::view-transition-old(root) { animation: blurOut .45s cubic-bezier(.32, .72, 0, 1) both; }
+  :root:active-view-transition-type(page)::view-transition-new(root) { animation: blurUp .5s cubic-bezier(.32, .72, 0, 1) both; }
+  .footer .foot-main p { margin: 0; }
 </style>
 </head>
 <body>
-<main>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<header class="nav cta-on">
+  <a class="nav-brand" href="../" aria-label="Folio 처음으로">
+    <img src="../assets/icon.png" alt="" width="32" height="32"> Folio
+  </a>
+  <div class="nav-end">
+    <a class="btn btn-primary nav-cta" href="../#install"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.8 7.6 8 10.8l3.2-3.2M3 13.5h10"/></svg>다운로드</a>
+    <a class="nav-link close" href="../">닫기<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></a>
+  </div>
+</header>
+
+<main id="main" class="policy">
   <h1>Folio 개인정보 처리방침</h1>
   <p class="muted">시행일 2026년 12월 14일</p>
 
@@ -78,8 +95,21 @@
   <p>위에 적은 곳(PostHog, Supabase, 분석을 고른 경우의 AI 회사) 말고는 정보를 넘기지 않고, 팔지 않아요.</p>
 
   <h2>지우기와 문의</h2>
-  <p>컴퓨터의 문서와 공고는 Folio에서 지우거나 앱을 지우면 함께 지울 수 있어요. 서버에 있는 스터디, 공유 링크, 추천함 기록을 지우고 싶거나 궁금한 점이 있으면 <a href="https://follio.page/#contact">follio.page</a> 아래의 문의 메일로 알려 주세요.</p>
+  <p>컴퓨터의 문서와 공고는 Folio에서 지우거나 앱을 지우면 함께 지울 수 있어요. 서버에 있는 스터디, 공유 링크, 추천함 기록을 지우고 싶거나 궁금한 점이 있으면 <a href="../#contact">Folio 첫 화면</a> 아래의 문의 메일로 알려 주세요.</p>
   <p class="muted">이 방침을 바꾸면 이 페이지에 시행일과 함께 올려요.</p>
 </main>
+
+<footer class="footer">
+  <div class="foot-main">
+    <a class="foot-brand" href="../"><img src="../assets/icon.png" alt="" width="24" height="24"> Folio</a>
+  </div>
+  <p class="foot-copy">© 2026 Folio</p>
+</footer>
+<script>document.querySelector(".close").addEventListener("click", (e) => {
+  // Keep the landing header's download button on through the transition (landing's head script reads this).
+  try { sessionStorage.setItem("folio-cta", "1"); } catch (err) { /* private mode */ }
+  // Came from the landing page: go back, so it opens where the reader left it. Otherwise the link opens the landing page.
+  if (document.referrer.startsWith(location.origin + "/") && history.length > 1) { e.preventDefault(); history.back(); }
+});</script>
 </body>
 </html>
