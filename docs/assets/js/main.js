@@ -183,6 +183,7 @@ if (heroCta && navCta) {
   new IntersectionObserver(([e]) => {
     const on = !e.isIntersecting && e.boundingClientRect.top < 0;
     navEl.classList.toggle('cta-on', on);
+    document.documentElement.classList.remove('cta-hold');
     navCta.tabIndex = on ? 0 : -1;
     navCta.setAttribute('aria-hidden', String(!on));
   }).observe(heroCta);
@@ -252,3 +253,12 @@ if (relList) {
   });
 })();
 
+
+/* Back from the privacy page: the browser restores the scroll before the late sections have their height, so it lands
+   short. Remember where the reader was and put them back once the page has loaded. */
+addEventListener('pagehide', () => { try { sessionStorage.setItem('folio-y', String(scrollY)); } catch (e) { /* private mode */ } });
+if (performance.getEntriesByType('navigation')[0]?.type === 'back_forward') {
+  let y = 0;
+  try { y = Number(sessionStorage.getItem('folio-y')) || 0; } catch (e) { /* private mode */ }
+  if (y) addEventListener('load', () => { if (Math.abs(scrollY - y) > 2) scrollTo({ top: y, behavior: 'instant' }); }, { once: true });
+}

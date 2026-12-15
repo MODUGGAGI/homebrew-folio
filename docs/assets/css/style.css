@@ -26,6 +26,21 @@
 }
 
 * { box-sizing: border-box; }
+/* Landing and the privacy page fade into each other (cross-document view transition; browsers without it just switch).
+   Typed "page" so the theme toggle's own transition (animation: none on root, below) is left alone. */
+@view-transition { navigation: auto; types: page; }
+/* The new page's CSS runs the transition. Here (landing is new): the privacy page blurs out sinking a little, the
+   landing comes back into focus. The opening half is in privacy/index.html. Curve is --panel. */
+@keyframes blurDown { to { opacity: 0; filter: blur(14px); transform: translateY(24px); } }
+@keyframes blurIn { from { opacity: 0; filter: blur(14px); } }
+:root:active-view-transition-type(page)::view-transition-old(root) { animation: blurDown .45s cubic-bezier(.32, .72, 0, 1) both; }
+:root:active-view-transition-type(page)::view-transition-new(root) { animation: blurIn .5s cubic-bezier(.32, .72, 0, 1) both; }
+/* The header and its download button stay put through the blur; the rest of its right side cross-fades. Page moves only, so the theme toggle's
+   circle still covers the header. */
+:root:active-view-transition-type(page) .nav { view-transition-name: nav; }
+:root:active-view-transition-type(page)::view-transition-group(nav) { animation-duration: .28s; }
+:root:active-view-transition-type(page) .nav-cta { view-transition-name: cta; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
 html { scroll-behavior: smooth; }
 body {
   margin: 0;
@@ -272,7 +287,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .88em;
 .steps li::before { content: counter(s); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 700; margin-bottom: 16px; }
 .steps h3 { margin: 0 0 8px; font-size: 18px; }
 .steps p { margin: 0; color: var(--muted); }
-.pane { animation: paneIn .16s ease-out; }
+/* Every install tab is three cards, so the cards and their numbers stay put and only what is inside them fades in. */
+.pane .steps li > *, .pane .req { animation: paneIn .16s ease-out; }
 @keyframes paneIn { from { opacity: 0; } }
 .req { color: var(--muted); font-size: 15px; margin: 28px 0 0; }
 
@@ -520,7 +536,9 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .88em;
 .nav-cta { min-height: 36px; padding: 0 14px; font-size: 14px; border-radius: 9px; gap: 6px;
   opacity: 0; transform: translateY(-6px); pointer-events: none; transition: opacity var(--state), transform var(--state); }
 .nav-cta svg { width: 14px; height: 14px; }
-.nav.cta-on .nav-cta { opacity: 1; transform: none; pointer-events: auto; }
+.nav.cta-on .nav-cta,
+/* Back from the privacy page: on from the first frame, before main.js's observer runs (head script in index.html). */
+:root.cta-hold .nav-cta { opacity: 1; transform: none; pointer-events: auto; }
 .foot-top { align-items: flex-start; }
 /* Open-source notice opens as a small popover above its link, so the link row never re-wraps. */
 .pop { position: relative; }
@@ -542,6 +560,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .88em;
 .foot-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; justify-items: start; }
 .foot-links li { margin: 0; }
 .foot-links .mail { color: var(--pale); margin-left: 6px; }
+.foot-links .page { color: inherit; text-decoration: none; transition: color var(--feedback); }
+.foot-links .page:hover { color: var(--pale); }
 @media (max-width: 760px) { .foot-links .pop-card { left: 0; right: auto; } }
 
 /* "Copied" note: above the hero copy button, left of the button inside the terminal title bar. */
