@@ -86,6 +86,14 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .88em;
 /* The same download button inside an install step card, a size down to fit the card. */
 .steps .btn:has(svg.apple) { min-height: 46px; margin-top: 14px; padding: 0 22px; gap: 8px; border-radius: 12px; font-size: 16px; }
 .steps .btn svg.apple { width: 18px; height: 18px; margin-top: -3px; }
+/* The Windows download: the same button with the Windows mark (Simple Icons, CC0), a size under the Apple mark so both
+   read the same weight. A Windows visitor sees it first. */
+.btn:has(svg.win) { min-height: 56px; padding: 0 30px; gap: 10px; border-radius: 14px; font-size: 18px; font-weight: 600; }
+.btn svg.win { width: 17px; height: 17px; fill: currentColor; stroke: none; }
+.steps .btn:has(svg.win) { min-height: 46px; margin-top: 14px; padding: 0 22px; gap: 8px; border-radius: 12px; font-size: 16px; }
+.steps .btn svg.win { width: 15px; height: 15px; }
+.hero-downloads { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+@media (max-width: 560px) { .hero-downloads { flex-direction: column; align-items: stretch; } }
 
 
 /* RisingLetters: each letter rises and fades in, 0.06s stagger. No blur: animating a blur repaints every frame,

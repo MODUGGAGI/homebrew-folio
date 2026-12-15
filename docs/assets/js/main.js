@@ -128,6 +128,11 @@ installButtons.forEach((b, i) => {
   });
 });
 
+/* A Windows visitor (os-windows, set in the page head) gets the Windows install steps open. */
+if (document.documentElement.classList.contains('os-windows')) {
+  showInstall(installButtons.findIndex((b) => b.id === 'tab-win'));
+}
+
 /* MCP chat: plays once in view: type the request, then reveal the steps. */
 const chat = document.querySelector('.chat-claude');
 if (chat) {

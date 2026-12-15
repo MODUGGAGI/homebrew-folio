@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Folio</title>
-<meta name="description" content="이력서와 포트폴리오를 버전으로 보관하고, 채용공고마다 맞춘 사본과 자기소개서, 마감일과 전형 결과까지 내 Mac에서 관리하는 macOS 앱.">
+<meta name="description" content="이력서와 포트폴리오를 버전으로 보관하고, 채용공고마다 맞춘 사본과 자기소개서, 마감일과 전형 결과까지 내 컴퓨터에서 관리하는 Mac, Windows 앱.">
 <meta name="theme-color" content="#E9ECF6">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Folio">
@@ -18,9 +18,10 @@
 <link rel="icon" href="assets/favicon.png?v=3" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script>if (/Windows/.test(navigator.userAgent)) document.documentElement.classList.add("os-windows");</script>
 <script>try { if (localStorage.getItem("folio-theme") === "dark") { document.documentElement.dataset.theme = "dark"; document.querySelector('meta[name="theme-color"]').content = "#05070F"; } } catch (e) {}</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261203b">
+<link rel="stylesheet" href="assets/css/style.css?v=20261214a">
 <link rel="stylesheet" href="assets/css/app-demo.css?v=20261203a">
 </head>
 <body>
@@ -55,7 +56,11 @@
     <h1 class="hero-title" data-rise data-rise-now>이력서부터 채용공고까지, 취준은 Folio 하나로</h1>
     <p class="hero-sub">고칠 때마다 이력서와 포트폴리오 버전이 남고,<br>공고마다 맞춘 사본과 자기소개서, 마감일까지 한곳에 모여요.</p>
     <div class="hero-actions">
-      <a class="btn btn-primary" href="https://github.com/MODUGGAGI/homebrew-folio/releases/latest/download/Folio.dmg" data-goatcounter-click="download-dmg-hero" data-goatcounter-title="Folio.dmg 받기 (첫 화면)"><svg class="apple" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>macOS용 다운로드</a>
+      <!-- Mac on the left, Windows on the right for every visitor. -->
+      <div class="hero-downloads">
+        <a class="btn btn-primary dl-mac" href="https://github.com/MODUGGAGI/homebrew-folio/releases/latest/download/Folio.dmg" data-goatcounter-click="download-dmg-hero" data-goatcounter-title="Folio.dmg 받기 (첫 화면)"><svg class="apple" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>macOS용 다운로드</a>
+        <a class="btn btn-primary dl-win" href="https://github.com/MODUGGAGI/homebrew-folio/releases/download/windows-latest/Folio-Setup.exe" data-goatcounter-click="download-exe-hero" data-goatcounter-title="Folio-Setup.exe 받기 (첫 화면)"><svg class="win" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M0 0h11.377v11.372H0zm12.623 0H24v11.372H12.623zM0 12.623h11.377V24H0zm12.623 0H24V24H12.623"/></svg>Windows용 다운로드</a>
+      </div>
     </div>
   </div>
 
@@ -155,12 +160,12 @@
 </section>
 
 <section class="features" id="features" aria-labelledby="features-title">
-  <h2 class="section-title" id="features-title" data-rise>이력서는 내 Mac에만 저장돼요</h2>
+  <h2 class="section-title" id="features-title" data-rise>이력서는 내 컴퓨터에만 저장돼요</h2>
   <!-- Card icons: Lucide (lucide.dev, ISC license). -->
   <ul class="grid">
     <li class="card">
       <span class="card-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/></svg></span>
-      <h3>내 Mac 폴더에만</h3>
+      <h3>내 컴퓨터 폴더에만</h3>
       <p>이력서는 내 컴퓨터 밖으로 나가지 않고<br>안전하게 보관돼요.<br>가입도, 동기화도, 서버도 없어요.</p>
     </li>
     <li class="card">
@@ -222,6 +227,7 @@
     <span class="lens" aria-hidden="true"></span>
     <button type="button" role="tab" id="tab-zip" aria-controls="pane-zip" aria-selected="true">직접 다운로드</button>
     <button type="button" role="tab" id="tab-brew" aria-controls="pane-brew" aria-selected="false" tabindex="-1">Homebrew</button>
+    <button type="button" role="tab" id="tab-win" aria-controls="pane-win" aria-selected="false" tabindex="-1">Windows</button>
   </div>
   <div class="pane" id="pane-zip" role="tabpanel" aria-labelledby="tab-zip">
     <ol class="steps">
@@ -252,16 +258,23 @@
       <li><h3>Folio 열기</h3><p>응용 프로그램 폴더에서 Folio를 열어요.<br>새 버전이 나오면 앱이 알아서 알려 주고 업데이트해요.</p></li>
     </ol>
   </div>
-  <p class="req">macOS 15 이상. Apple Silicon과 Intel 모두 지원.</p>
+  <div class="pane" id="pane-win" role="tabpanel" aria-labelledby="tab-win" hidden>
+    <ol class="steps">
+      <li><h3>다운로드</h3><p>최신 버전 설치 파일을 받아요.</p><p><a class="btn btn-primary" href="https://github.com/MODUGGAGI/homebrew-folio/releases/download/windows-latest/Folio-Setup.exe" data-goatcounter-click="download-exe-install" data-goatcounter-title="Folio-Setup.exe 받기 (설치 안내)"><svg class="win" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M0 0h11.377v11.372H0zm12.623 0H24v11.372H12.623zM0 12.623h11.377V24H0zm12.623 0H24V24H12.623"/></svg>Windows용 다운로드</a></p></li>
+      <li><h3>설치하기</h3><p>Folio-Setup.exe를 열어요.<br>'Windows의 PC 보호' 창이 뜨면<br>추가 정보를 누른 뒤 실행을 눌러요.</p></li>
+      <li><h3>Folio 열기</h3><p>설치가 끝나면 시작 메뉴에서 Folio를 열어요.<br>그다음 업데이트는 앱이 알아서 해요.</p></li>
+    </ol>
+  </div>
+  <p class="req">macOS 15 이상, Apple Silicon과 Intel 모두 지원.<br>Windows 10, 11(64비트).</p>
 </section>
 
 <section class="faq" id="faq" aria-labelledby="faq-title">
   <h2 class="section-title" id="faq-title" data-rise>자주 묻는 질문</h2>
   <div class="faq-list">
     <details class="faq-item">
-      <summary>정말 내 Mac에서만 관리되나요?<svg class="faq-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
+      <summary>정말 내 컴퓨터에서만 관리되나요?<svg class="faq-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
       <div class="faq-a">
-        <p>네. 이력서와 포트폴리오, 공고는 모두 내 Mac의 폴더에만 저장돼요.<br>가입도 서버도 없어서 Folio가 내 파일을 어디로도 보내지 않아요.</p>
+        <p>네. 이력서와 포트폴리오, 공고는 모두 내 컴퓨터의 폴더에만 저장돼요.<br>가입도 서버도 없어서 Folio가 내 파일을 어디로도 보내지 않아요.</p>
         <p>인터넷은 세 가지에만 써요.</p>
         <ul>
           <li>공고 주소를 넣었을 때 그 공고 페이지 불러오기</li>
@@ -275,11 +288,11 @@
       <summary>파일은 어떻게 관리되나요?<svg class="faq-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
       <div class="faq-a">
         <p>모든 파일은 이 폴더 안에 보통 파일로 저장돼요.</p>
-        <p><code>~/Library/Application Support/Folio/Library</code></p>
+        <p>Mac <code>~/Library/Application Support/Folio/Library</code><br>Windows <code>%APPDATA%\Folio\Library</code></p>
         <ul>
           <li>버전마다 폴더가 따로 생기고 넣은 파일(PDF나 HTML)이 그대로 들어가요.</li>
           <li>데이터베이스가 없어서 폴더 하나만 복사하면 백업 끝이에요.</li>
-          <li>앱의 'Finder에서 보기'로 폴더를 바로 열 수 있어요.</li>
+          <li>앱의 'Finder에서 보기'(Windows는 '탐색기에서 보기')로 폴더를 바로 열 수 있어요.</li>
           <li>지운 항목은 30일 동안 앱 휴지통에 있다가 사라져요.</li>
         </ul>
       </div>
@@ -305,7 +318,7 @@
 <footer class="footer">
   <div class="foot-main">
     <a class="foot-brand" href="#top"><img src="assets/icon.png" alt="" width="24" height="24"> Folio</a>
-    <p class="foot-privacy">Folio는 어떤 정보도 수집하지 않아요.<br>모든 데이터는 내 Mac에만 있어요.</p>
+    <p class="foot-privacy">Folio는 어떤 정보도 수집하지 않아요.<br>모든 데이터는 내 컴퓨터에만 있어요.</p>
     <p class="foot-copy">© 2026 Folio</p>
   </div>
   <ul class="foot-links" aria-label="바닥글">
@@ -335,7 +348,7 @@
   </ul>
 </footer>
 
-<script src="assets/js/main.js?v=20261210b"></script>
+<script src="assets/js/main.js?v=20261214a"></script>
 <script src="assets/js/app-demo.js?v=20261203i"></script>
 <!-- Visits and clicks on [data-goatcounter-click], with no cookies. GoatCounter skips local previews; PostHog marks them development. -->
 <script src="assets/js/usage.js?v=20261213b"></script>
