@@ -86,6 +86,28 @@ jobs:
           name: windows-unsigned
           path: Folio-Setup.exe
           retention-days: 1
+      # The Microsoft Store's Folio (folio's docs/releasing/windows-store.md): the same code built with FOLIO_STORE and
+      # packed as MSIX for Partner Center, which signs it. Uploaded by hand there; tags without windows/msix skip it.
+      - name: Pack for the Store
+        id: store
+        working-directory: windows
+        env:
+          FOLIO_SUPABASE_URL: ${{ secrets.FOLIO_SUPABASE_URL }}
+          FOLIO_SUPABASE_ANON_KEY: ${{ secrets.FOLIO_SUPABASE_ANON_KEY }}
+        run: |
+          [ -f msix/AppxManifest.xml ] || { echo "No windows/msix at this tag"; exit 0; }
+          export FOLIO_VERSION="${TAG#windows-v}"
+          FOLIO_POSTHOG_ENVIRONMENT=production
+          [[ "$FOLIO_VERSION" == *-* ]] && FOLIO_POSTHOG_ENVIRONMENT=development
+          export FOLIO_POSTHOG_ENVIRONMENT
+          powershell -ExecutionPolicy Bypass -File scripts/store.ps1 -Pack
+          echo "packed=true" >> "$GITHUB_OUTPUT"
+      - if: steps.store.outputs.packed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-store
+          path: .build/msix/Folio.msix
+          retention-days: 14
 
   # Runs only this repository's code and Tauri's signer, never folio's: signs the installer for the updater, writes the
   # feed the app reads, and publishes. Each version gets its own release (windows-v1.0.0, never marked latest, so the
