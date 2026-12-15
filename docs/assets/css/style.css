@@ -93,7 +93,6 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .88em;
 .steps .btn:has(svg.win) { min-height: 46px; margin-top: 14px; padding: 0 22px; gap: 8px; border-radius: 12px; font-size: 16px; }
 .steps .btn svg.win { width: 15px; height: 15px; }
 .hero-downloads { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-.os-windows .hero-downloads .dl-win { order: -1; }
 @media (max-width: 560px) { .hero-downloads { flex-direction: column; align-items: stretch; } }
 
 
