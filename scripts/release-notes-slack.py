@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Writes the Slack message for one release from folio's ReleaseNotes.swift.
+"""Writes the Slack message for one release from folio's release notes: the Mac app's ReleaseNotes.swift, or the
+Windows app's releaseNotes.ts, which keeps the same entries (version, date, features, fixes) in an object each.
 
-Usage: scripts/release-notes-slack.py <ReleaseNotes.swift> <version> <release url> <out.json>
+Usage: scripts/release-notes-slack.py <ReleaseNotes.swift | releaseNotes.ts> <version> <release url> <out.json>
 
 This repository's Actions logs are public and the notes are not, so this prints no part of the notes, even on
 failure. It only reads the file as text and never runs folio's code.
@@ -10,7 +11,8 @@ import json
 import re
 import sys
 
-ENTRY = re.compile(r'ReleaseNote\(\s*version:\s*"([^"\\]+)"\s*,\s*date:\s*"([^"\\]*)"')
+# Swift's `ReleaseNote(version: "…", date: "…"` and TypeScript's `{ version: "…", date: "…"`.
+ENTRY = re.compile(r'\bversion:\s*"([^"\\]+)"\s*,\s*date:\s*"([^"\\]*)"')
 
 
 class NotesError(Exception):
@@ -102,15 +104,15 @@ def read_list(text, label):
 
 def find_entry(source, version):
     mask = code_mask(source)
-    # An entry counts only where its ReleaseNote( call is code, not text in a comment.
-    matches = [m for m in ENTRY.finditer(source) if mask.startswith("ReleaseNote(", m.start())]
+    # An entry counts only where it is code, not text in a comment or a string.
+    matches = [m for m in ENTRY.finditer(source) if mask.startswith("version:", m.start())]
     for n, m in enumerate(matches):
         if m.group(1) != version:
             continue
         end = matches[n + 1].start() if n + 1 < len(matches) else len(source)
         body = source[m.end():end]
-        # The last entry runs to the end of the file: stop at the close of its own call.
-        close = re.search(r"\]\s*\)\s*,?\s*\n", code_mask(body))
+        # The last entry runs to the end of the file: stop at the close of its own call (Swift) or object (TypeScript).
+        close = re.search(r"\]\s*\)\s*,?\s*\n|\}\s*,?\s*\n\s*\]", code_mask(body))
         if n + 1 == len(matches) and close:
             body = body[: close.end()]
         return m.group(2), read_list(body, "features"), read_list(body, "fixes")
@@ -141,9 +143,9 @@ def bullet_sections(items):
     return blocks
 
 
-def fallback_text(version, date, features, fixes, url):
+def fallback_text(app, version, date, features, fixes, url):
     """The plain message, for notifications and for apps that do not draw blocks."""
-    lines = [f"*Folio {slack_escape(version)} 업데이트*" + (f" ({slack_escape(date)})" if date else "")]
+    lines = [f"*{app} {slack_escape(version)} 업데이트*" + (f" ({slack_escape(date)})" if date else "")]
     if features:
         lines += ["", "*새로 할 수 있는 것*"] + [f"• {slack_escape(f)}" for f in features]
     if fixes:
@@ -153,8 +155,8 @@ def fallback_text(version, date, features, fixes, url):
     return "\n".join(lines)
 
 
-def payload(version, date, features, fixes, url):
-    blocks = [{"type": "header", "text": {"type": "plain_text", "text": f"Folio {version} 업데이트", "emoji": True}}]
+def payload(app, version, date, features, fixes, url):
+    blocks = [{"type": "header", "text": {"type": "plain_text", "text": f"{app} {version} 업데이트", "emoji": True}}]
     if date:
         blocks.append({"type": "context", "elements": [{"type": "mrkdwn", "text": f"{slack_escape(date)} 출시"}]})
     for title, items in (("✨ 새로 할 수 있는 것", features), ("🛠 고친 것", fixes)):
@@ -173,12 +175,12 @@ def payload(version, date, features, fixes, url):
         }]})
     if len(blocks) > 50:
         raise NotesError("too many blocks for one Slack message")
-    return {"text": fallback_text(version, date, features, fixes, url), "blocks": blocks}
+    return {"text": fallback_text(app, version, date, features, fixes, url), "blocks": blocks}
 
 
 def main(argv):
     if len(argv) != 5:
-        print(__doc__.strip().splitlines()[2], file=sys.stderr)
+        print(__doc__.strip().splitlines()[3], file=sys.stderr)
         return 2
     path, version, url, out = argv[1:]
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
@@ -193,12 +195,13 @@ def main(argv):
         date, features, fixes = find_entry(source, version)
         if not features and not fixes:
             raise NotesError(f"entry for {version} has no features or fixes")
-        message = payload(version, date, features, fixes, url)
+        # The releases' own titles: "Folio 2.3.0" and "Folio for Windows 1.0.3".
+        message = payload("Folio for Windows" if path.endswith(".ts") else "Folio", version, date, features, fixes, url)
     except OSError:
         print(f"Cannot read {path}", file=sys.stderr)
         return 1
     except NotesError as e:
-        print(f"ReleaseNotes.swift: {e}", file=sys.stderr)
+        print(f"The release notes: {e}", file=sys.stderr)
         return 1
     with open(out, "w", encoding="utf-8") as f:
         json.dump(message, f, ensure_ascii=False)

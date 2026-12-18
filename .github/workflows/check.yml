@@ -27,3 +27,38 @@ jobs:
           python3 -c 'import sys, xml.dom.minidom; xml.dom.minidom.parse(sys.argv[1])' "$RUNNER_TEMP/appcast.xml"
           scripts/write-cask.sh 9.9.9 "$(printf x | sha256sum | cut -d' ' -f1)" > "$RUNNER_TEMP/folio.rb"
           ruby -c "$RUNNER_TEMP/folio.rb"
+      # The Slack message reads the Mac's notes and the Windows app's (release-notes-slack.yml), last entries too.
+      - name: Release notes for Slack
+        run: |
+          cat > "$RUNNER_TEMP/ReleaseNotes.swift" <<'SWIFT'
+          static let all: [ReleaseNote] = [
+              ReleaseNote(version: "9.9.9", date: "2027-01-02", features: [
+                  "새로 할 수 있어요",
+              ], fixes: ["고쳤어요"]),
+              // ReleaseNote(version: "9.9.8", date: "2027-01-01", fixes: ["주석이에요"]),
+              ReleaseNote(version: "9.9.7", date: "2027-01-01", fixes: [
+                  "마지막이에요",
+              ]),
+          ]
+          static let other = ["fixes: [", "아니에요"]
+          SWIFT
+          cat > "$RUNNER_TEMP/releaseNotes.ts" <<'TS'
+          export const releaseNotes: ReleaseNote[] = [
+            {
+              version: "9.9.9",
+              date: "2027-01-02",
+              features: ["새로 할 수 있어요", "하나 더 있어요"],
+            },
+            { version: "9.9.7", date: "2027-01-01", features: ["마지막이에요"] },
+          ];
+          const after = { fixes: ["아니에요"] };
+          TS
+          expect() {
+            python3 -I scripts/release-notes-slack.py "$1" "$2" "" "$RUNNER_TEMP/slack.json" > /dev/null
+            [ "$(jq -r .text "$RUNNER_TEMP/slack.json")" = "$3" ] || { echo "Wrong message for $1 $2" >&2; exit 1; }
+          }
+          expect "$RUNNER_TEMP/ReleaseNotes.swift" 9.9.9 "$(printf '*Folio 9.9.9 업데이트* (2027-01-02)\n\n*새로 할 수 있는 것*\n• 새로 할 수 있어요\n\n*고친 것*\n• 고쳤어요')"
+          expect "$RUNNER_TEMP/ReleaseNotes.swift" 9.9.7 "$(printf '*Folio 9.9.7 업데이트* (2027-01-01)\n\n*고친 것*\n• 마지막이에요')"
+          expect "$RUNNER_TEMP/releaseNotes.ts" 9.9.9 "$(printf '*Folio for Windows 9.9.9 업데이트* (2027-01-02)\n\n*새로 할 수 있는 것*\n• 새로 할 수 있어요\n• 하나 더 있어요')"
+          expect "$RUNNER_TEMP/releaseNotes.ts" 9.9.7 "$(printf '*Folio for Windows 9.9.7 업데이트* (2027-01-01)\n\n*새로 할 수 있는 것*\n• 마지막이에요')"
+          ! python3 -I scripts/release-notes-slack.py "$RUNNER_TEMP/ReleaseNotes.swift" 9.9.8 "" "$RUNNER_TEMP/slack.json" 2> /dev/null
