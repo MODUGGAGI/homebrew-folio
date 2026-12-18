@@ -112,7 +112,7 @@ def find_entry(source, version):
         end = matches[n + 1].start() if n + 1 < len(matches) else len(source)
         body = source[m.end():end]
         # The last entry runs to the end of the file: stop at the close of its own call (Swift) or object (TypeScript).
-        close = re.search(r"\]\s*\)\s*,?\s*\n|\n\s*\}\s*,?\s*\n", code_mask(body))
+        close = re.search(r"\]\s*\)\s*,?\s*\n|\}\s*,?\s*\n\s*\]", code_mask(body))
         if n + 1 == len(matches) and close:
             body = body[: close.end()]
         return m.group(2), read_list(body, "features"), read_list(body, "fixes")
