@@ -25,6 +25,7 @@ CSS나 JS를 고치면 `docs/index.html`에서 그 파일 주소 끝의 `?v=` �
 ## 구성
 
 - `docs/index.html`, `docs/assets/css/style.css`, `docs/assets/js/main.js`: 히어로, 기능, AI 연결, 설치
+- `docs/minimum-version.json`: Folio 앱이 읽는 최소 버전. 이보다 낮은 앱은 서버를 쓰는 기능이 멈추고 업데이트 안내가 뜬다. `0.0.0`은 아무도 막지 않는다. 값을 올리면 10분쯤 뒤부터 실제 사용자에게 적용된다
 - `docs/assets/js/app-demo.js`, `docs/assets/css/app-demo.css`: HTML로 다시 그린 Folio 창. 장면과 시간은 파일 맨 위 `SHOWCASE` 하나에서 바꾼다
 - `docs/assets/docs/`: 쇼케이스에 뜨는 가상 인물(홍길동) 이력서, 포트폴리오, 공고용 이력서
 - `docs/assets/app/`: 회사 파비콘과 네이버웹툰 공고 화면
