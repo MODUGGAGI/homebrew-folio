@@ -25,6 +25,7 @@ CSS나 JS를 고치면 `docs/index.html`에서 그 파일 주소 끝의 `?v=` �
 ## 구성
 
 - `docs/index.html`, `docs/assets/css/style.css`, `docs/assets/js/main.js`: 히어로, 기능, AI 연결, 설치
+- 휴대폰과 태블릿 화면(`:root.on-phone`): 다운로드 대신 "PC로 보내기"와 하단 바가 나온다. 보내는 링크에는 유입 값과 한 번 쓰는 번호(`send`)가 붙고, `usage.js`가 휴대폰의 `landing_sent_to_pc`와 PC 방문에 같은 `send_id`를 남긴다
 - `docs/assets/js/app-demo.js`, `docs/assets/css/app-demo.css`: HTML로 다시 그린 Folio 창. 장면과 시간은 파일 맨 위 `SHOWCASE` 하나에서 바꾼다
 - `docs/assets/docs/`: 쇼케이스에 뜨는 가상 인물(홍길동) 이력서, 포트폴리오, 공고용 이력서
 - `docs/assets/app/`: 회사 파비콘과 네이버웹툰 공고 화면

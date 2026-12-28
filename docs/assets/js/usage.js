@@ -54,7 +54,15 @@
     utm_source: params.get('utm_source') || undefined,
     utm_medium: params.get('utm_medium') || undefined,
     utm_campaign: params.get('utm_campaign') || undefined,
+    // The code a phone's "PC로 보내기" put in the link: the same value as in that phone's landing_sent_to_pc.
+    send_id: params.get('send') || undefined,
   };
+  // Then out of the address, so a link copied from here does not carry it on and GoatCounter (loaded after this) sees one page.
+  if (params.has('send')) {
+    const clean = new URL(location.href);
+    clean.searchParams.delete('send');
+    history.replaceState(history.state, '', clean);
+  }
 
   // keepalive lets the click event finish while the browser leaves for the dmg download.
   const send = (event, properties = {}) => fetch(POSTHOG_URL, {
@@ -90,6 +98,8 @@
     else leave();
   });
   addEventListener('pagehide', leave);
+  // landing_send_clicked and landing_sent_to_pc, from main.js.
+  addEventListener('folio-send', ({ detail: { event, ...properties } }) => send(event, properties));
   buttons.forEach((el) => el.addEventListener('click', () => {
     downloaded = true;
     send('landing_download_clicked', { button: el.dataset.goatcounterClick });

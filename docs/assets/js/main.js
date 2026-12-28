@@ -40,6 +40,7 @@ risers.forEach((el) => (el.hasAttribute('data-rise-now') ? el.classList.add('in'
 async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);
+    return true;
   } catch {
     // file:// or older browsers: fall back to a hidden textarea
     const t = document.createElement('textarea');
@@ -48,8 +49,9 @@ async function copyText(text) {
     t.style.opacity = '0';
     document.body.append(t);
     t.select();
-    document.execCommand('copy');
+    const copied = document.execCommand('copy');
     t.remove();
+    return copied;
   }
 }
 document.querySelectorAll('.copy').forEach((btn) => {
@@ -187,6 +189,90 @@ if (heroCta && navCta) {
     navCta.tabIndex = on ? 0 : -1;
     navCta.setAttribute('aria-hidden', String(!on));
   }).observe(heroCta);
+}
+
+/* PC로 보내기 (phones): hands this page's link to the phone's share sheet, or to our own (.send-sheet) where the browser has none.
+   The link keeps where the visitor came from and adds a one-off code (`send`), so usage.js can tell that a visit on a
+   computer began on this phone. usage.js only listens: with it blocked the button still works. */
+const sendButtons = document.querySelectorAll('[data-send]');
+if (sendButtons.length && document.documentElement.classList.contains('on-phone')) {
+  const toast = document.querySelector('.send-toast');
+  const bar = document.querySelector('.send-bar');
+  const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => n.toString(16).padStart(2, '0')).join('');
+  const link = () => {
+    const here = new URLSearchParams(location.search);
+    const to = new URL(location.pathname, location.origin);
+    ['ref', 'utm_source', 'utm_medium', 'utm_campaign'].forEach((k) => { if (here.get(k)) to.searchParams.set(k, here.get(k)); });
+    if (!here.get('ref') && !here.get('utm_source') && document.referrer) {
+      const from = new URL(document.referrer).host;
+      if (from !== location.host) to.searchParams.set('ref', from);
+    }
+    to.searchParams.set('send', code);
+    return to.href;
+  };
+  const report = (event, detail) => dispatchEvent(new CustomEvent('folio-send', { detail: { event, send_id: code, ...detail } }));
+  let timer;
+  const say = (text) => {
+    toast.textContent = text;
+    toast.classList.add('on');
+    clearTimeout(timer);
+    timer = setTimeout(() => toast.classList.remove('on'), 3200);
+  };
+  const copy = async (place) => {
+    if (await copyText(link())) {
+      say('링크를 복사했어요');
+      report('landing_sent_to_pc', { place, method: 'copy' });
+    } else {
+      say(`PC에서 ${location.host}를 열어 주세요`);
+    }
+  };
+
+  const sheet = document.querySelector('.send-sheet');
+  let openedFrom;
+  const openSheet = (place) => {
+    openedFrom = place;
+    const url = encodeURIComponent(link());
+    sheet.querySelector('[data-way="mail"]').href = `mailto:?subject=Folio&body=${url}`;
+    sheet.querySelector('[data-way="sms"]').href = `sms:?&body=${url}`; // "?&" is read by both iOS and Android
+    sheet.showModal();
+  };
+  sheet.addEventListener('click', (e) => {
+    const way = e.target.closest('[data-way]');
+    const outside = e.target === sheet && e.clientY < sheet.getBoundingClientRect().top; // on the backdrop
+    if (!way && !outside && !e.target.closest('.sheet-close')) return;
+    sheet.close();
+    if (!way) return;
+    if (way.dataset.way === 'copy') copy(openedFrom);
+    else report('landing_sent_to_pc', { place: openedFrom, method: way.dataset.way });
+  });
+
+  sendButtons.forEach((btn) => btn.addEventListener('click', async () => {
+    const place = btn.dataset.send;
+    report('landing_send_clicked', { place });
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: 'Folio', url: link() });
+        report('landing_sent_to_pc', { place, method: 'share' });
+        return;
+      } catch (error) {
+        // Only closed, or still opening from an earlier tap: not a missing share sheet.
+        if (error && (error.name === 'AbortError' || error.name === 'InvalidStateError')) return;
+      }
+    }
+    if (sheet.showModal) openSheet(place); else copy(place);
+  }));
+
+  // The bar shows only while neither of the page's own two buttons is on screen, and not above the first one.
+  const own = [...document.querySelectorAll('[data-send-block] [data-send]')];
+  const seen = new Map();
+  const barObserver = new IntersectionObserver((entries) => {
+    entries.forEach((e) => seen.set(e.target, e));
+    const first = seen.get(own[0]);
+    const on = !!first && first.boundingClientRect.top < 0 && ![...seen.values()].some((e) => e.isIntersecting);
+    bar.classList.toggle('on', on);
+    bar.inert = !on;
+  });
+  own.forEach((el) => barObserver.observe(el));
 }
 
 /* Contact address: assembled here so it is not plain text in the HTML */
